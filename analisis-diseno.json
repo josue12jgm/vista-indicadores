@@ -1,0 +1,189 @@
+{
+  "proyecto": "Tablero de Seguimiento de Indicadores Sectoriales",
+  "clasificacion": {
+    "tipo_principal": "Dashboard institucional moderno",
+    "enfoques_complementarios": [
+      "Portal institucional",
+      "Dashboard ejecutivo",
+      "Aplicacion ligera de inteligencia de negocios",
+      "Interfaz orientada al seguimiento de datos publicos"
+    ],
+    "orientacion": "Desktop-first con adaptacion responsive",
+    "estilo": "Soft UI corporativo con profundidad moderada"
+  },
+  "descripcion_general": "El diseño combina una identidad gubernamental sobria con patrones visuales de aplicaciones SaaS y herramientas de inteligencia de negocios. Prioriza la claridad, la jerarquia, la consulta progresiva y la interpretacion rapida del desempeño institucional.",
+  "lenguaje_visual": {
+    "personalidad": [
+      "Institucional",
+      "Sobria",
+      "Contemporanea",
+      "Confiable",
+      "Orientada a resultados"
+    ],
+    "paleta": {
+      "color_principal": "Azul petroleo",
+      "color_de_acento": "Dorado",
+      "fondos": [
+        "Gris azulado muy claro",
+        "Blanco"
+      ],
+      "colores_de_estado": {
+        "verde": "Desempeño satisfactorio",
+        "amarillo": "En proceso",
+        "rojo": "Rezago",
+        "gris": "Sin datos"
+      },
+      "colores_categoricos": "Cada eje rector posee una identidad cromatica secundaria propia"
+    },
+    "recursos_esteticos": [
+      "Degradados discretos",
+      "Sombras suaves",
+      "Bordes claros",
+      "Esquinas redondeadas",
+      "Iconos lineales",
+      "Transparencias y desenfoque moderados",
+      "Elevacion de componentes durante la interaccion"
+    ]
+  },
+  "composicion": {
+    "ancho_maximo": "1480px",
+    "estructura": [
+      "Encabezado institucional oscuro",
+      "Barra flotante de navegacion, busqueda y filtros",
+      "Tarjetas de resumen o KPI",
+      "Navegacion jerarquica mediante tarjetas",
+      "Tabla operativa de indicadores",
+      "Fichas tecnicas desplegables",
+      "Modulo opcional de visualizacion externa"
+    ],
+    "densidad": "Media-alta, adecuada para consulta tecnica y administrativa",
+    "uso_del_espacio": "Margenes amplios y agrupaciones claras que reducen la sensacion de saturacion"
+  },
+  "arquitectura_de_informacion": {
+    "modelo": "Drill-down progresivo",
+    "recorrido": [
+      "Ejes rectores",
+      "Ejes generales",
+      "Programas",
+      "Indicadores",
+      "Ficha tecnica"
+    ],
+    "mecanismos_de_contexto": [
+      "Breadcrumbs",
+      "Titulos de vista",
+      "Colores asociados al eje rector",
+      "Estados activos en filas y controles"
+    ],
+    "beneficio": "Permite explorar una estructura compleja sin mostrar toda la informacion simultaneamente"
+  },
+  "componentes": {
+    "tarjetas": {
+      "uso": [
+        "Resumen de cifras",
+        "Representacion de ejes rectores",
+        "Representacion de ejes generales",
+        "Representacion de programas"
+      ],
+      "caracteristicas": [
+        "Bordes finos",
+        "Radios de esquina de aproximadamente 10 a 14 pixeles",
+        "Sombras ligeras",
+        "Acentos cromaticos por categoria",
+        "Respuesta visual al pasar el cursor"
+      ]
+    },
+    "tabla_de_indicadores": {
+      "funcion": "Conservar precision administrativa y permitir comparacion directa",
+      "caracteristicas": [
+        "Encabezados en mayusculas",
+        "Encabezado fijo",
+        "Desplazamiento horizontal en pantallas estrechas",
+        "Filas interactivas",
+        "Indicadores de avance y estado integrados"
+      ]
+    },
+    "ficha_tecnica": {
+      "tipo": "Detalle expandible dentro de la tabla",
+      "contenido": [
+        "Descripcion",
+        "Sentido",
+        "Unidad",
+        "Tipo de calculo",
+        "Meta programada",
+        "Avance del ejercicio",
+        "Avance hacia Meta 2027",
+        "Formula",
+        "Observacion tecnica",
+        "Graficas anual e historica"
+      ]
+    }
+  },
+  "tipografia": {
+    "familia": "Montserrat",
+    "caracteristicas": [
+      "Alta legibilidad en interfaces",
+      "Numeros grandes y gruesos para KPI",
+      "Etiquetas pequeñas en mayusculas",
+      "Texto secundario gris",
+      "Numeros tabulares para facilitar comparaciones"
+    ],
+    "prioridad": "Lectura funcional por encima de la expresividad editorial"
+  },
+  "visualizacion_de_datos": {
+    "recursos": [
+      "Tarjetas KPI",
+      "Tacometros compactos",
+      "Badges semaforicos",
+      "Barras horizontales",
+      "Rieles con marcadores de resultado y meta",
+      "Graficas historicas",
+      "Lineas discontinuas para proyeccion hacia 2027"
+    ],
+    "enfoque": "Hibrido: combina la precision de tablas con una lectura visual rapida"
+  },
+  "interaccion": {
+    "patrones": [
+      "Elevacion de tarjetas al pasar el cursor",
+      "Aparicion gradual de vistas",
+      "Despliegue animado de fichas",
+      "Transiciones en barras y tacometros",
+      "Pulso sutil en el estado de datos demostrativos",
+      "Filtros globales",
+      "Busqueda de programas"
+    ],
+    "accesibilidad": [
+      "Estados de foco visibles",
+      "Elementos interactivos accesibles mediante teclado",
+      "Etiquetas de apoyo para controles y graficas",
+      "Estados activos claramente diferenciados"
+    ]
+  },
+  "responsive": {
+    "comportamiento": [
+      "La cuadricula de resumen pasa de cinco a tres, dos y una columna",
+      "Las fichas cambian de dos columnas a una",
+      "Los filtros se reorganizan verticalmente",
+      "Las tarjetas de navegacion pasan a una sola columna",
+      "Las tablas conservan desplazamiento horizontal",
+      "Las metricas historicas se compactan"
+    ],
+    "valoracion": "La adaptacion es funcional, aunque la experiencia principal esta concebida para escritorio"
+  },
+  "fortalezas": [
+    "Jerarquia visual clara",
+    "Navegacion progresiva adecuada para informacion compleja",
+    "Uso consistente del color",
+    "Buena combinacion de datos numericos y recursos visuales",
+    "Apariencia institucional sin sentirse anticuada",
+    "Componentes coherentes y reutilizables",
+    "Estados de desempeño faciles de reconocer"
+  ],
+  "areas_de_mejora": [
+    "La densidad de las tablas puede resultar alta en dispositivos pequeños",
+    "El color semaforico no deberia ser el unico medio para comunicar estados",
+    "Algunos textos secundarios pequeños pueden requerir mayor contraste",
+    "La experiencia movil podria necesitar una representacion alternativa de las tablas",
+    "Conviene mantener una distincion estricta entre colores categoricos y colores de desempeño"
+  ],
+  "conclusion": "El sistema utiliza un diseño institucional contemporaneo, basado en tarjetas, navegacion jerarquica y visualizacion progresiva de datos. Su objetivo principal no es ser ornamental, sino presentar la informacion como organizada, verificable y accionable. El resultado se encuentra entre un portal gubernamental moderno, un dashboard ejecutivo y una herramienta ligera de inteligencia de negocios."
+}

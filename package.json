@@ -1,0 +1,21 @@
+{
+  "name": "vista-indicadores",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test",
+    "check": "node --check js/app.js && node --check js/api.js && node --check js/catalog.js && node --check js/config.js && node --check js/data.js && node --check js/state.js && node --check js/utils/csv.js && node --check js/utils/reportPackages.js && node --check server/app.js && node --check server/index.js && node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "chart.js": "4.5.1",
+    "compression": "^1.8.1",
+    "express": "^4.19.2",
+    "jszip": "^3.10.1"
+  }
+}
