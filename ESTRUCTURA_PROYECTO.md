@@ -19,8 +19,12 @@ vista indicadores/
 ├── package.json
 ├── package-lock.json
 ├── css/
+│   ├── base.css
 │   ├── sidebar.css
-│   └── styles.css
+│   ├── styles.css
+│   ├── tokens.css
+│   └── components/
+│       └── reports.css
 ├── js/
 │   ├── app.js
 │   ├── api.js
@@ -28,6 +32,15 @@ vista indicadores/
 │   ├── config.js
 │   ├── data.js
 │   ├── state.js
+│   ├── components/
+│   │   └── historicChart.js
+│   ├── controllers/
+│   │   ├── indicatorController.js
+│   │   └── reportController.js
+│   ├── services/
+│   │   ├── downloadService.js
+│   │   ├── fichaService.js
+│   │   └── reportPackageService.js
 │   ├── utils/
 │   │   ├── collections.js
 │   │   ├── csv.js
@@ -36,6 +49,9 @@ vista indicadores/
 │   │   ├── reportPackages.js
 │   │   └── theme.js
 │   └── views/
+│       ├── indicators.js
+│       ├── programs.js
+│       ├── reports.js
 │       └── sidebar.js
 ├── server/
 │   ├── app.js
@@ -53,7 +69,9 @@ vista indicadores/
     ├── reportPackages.test.js
     ├── repository.test.js
     ├── server.test.js
-    └── state.test.js
+    ├── services.test.js
+    ├── state.test.js
+    └── views.test.js
 ```
 
 ## Responsabilidad de cada archivo
@@ -62,27 +80,39 @@ vista indicadores/
 | --- | --- |
 | `package.json` | Define scripts de ejecución y verificación, la versión mínima de Node y las dependencias. |
 | `index.html` | Define el header SIRA, las barras de identidad, la navegación principal, el sidebar, el área principal y el footer institucional. Carga Chart.js, JSZip y `js/app.js`. |
-| `css/styles.css` | Contiene tokens SIRA, navegación, tarjetas, selectores, reportes, tabla, fichas, gráficas, footer y reglas responsive. |
+| `css/tokens.css` | Centraliza colores, sombras, radios y transiciones del sistema visual. |
+| `css/base.css` | Define reset, tipografía, fondo y barras de desplazamiento. |
+| `css/styles.css` | Contiene layout, navegación, tarjetas, tabla, fichas, gráficas, footer y reglas responsive. |
 | `css/sidebar.css` | Define la navegación lateral jerárquica, su modo compacto y el drawer móvil. |
-| `js/app.js` | Registra eventos, administra la navegación y renderiza las vistas, fichas y gráficas. |
+| `css/components/reports.css` | Contiene únicamente la presentación del centro de descargas y sus botones. |
+| `js/app.js` | Inicializa la aplicación, coordina estado, navegación, eventos y montaje de views. |
 | `js/api.js` | Consulta la API configurada con timeout, valida el contrato y normaliza números e históricos. |
 | `js/catalog.js` | Define los Ejes Rectores, Ejes Generales y 40 programas disponibles sin depender de la API. |
 | `js/config.js` | Define la URL base de la API externa consumida por el navegador. |
 | `js/state.js` | Crea el estado principal, restaura rutas y administra la expansión contextual del sidebar. |
 | `js/data.js` | Contiene la fuente demostrativa utilizada por la API incluida en este repositorio. |
+| `js/components/historicChart.js` | Administra el montaje, actualización y destrucción de la instancia Chart.js. |
+| `js/controllers/indicatorController.js` | Coordina las descargas de fichas técnicas e históricos CSV. |
+| `js/controllers/reportController.js` | Coordina el estado y las interacciones de los paquetes ZIP. |
+| `js/services/downloadService.js` | Centraliza la descarga en navegador de objetos `Blob`. |
+| `js/services/fichaService.js` | Obtiene fichas oficiales y genera la alternativa HTML local. |
+| `js/services/reportPackageService.js` | Construye paquetes ZIP sin depender del DOM ni de la vista. |
 | `js/utils/collections.js` | Agrupa programas e indicadores y calcula promedios de avance utilizados por las tarjetas jerárquicas. |
 | `js/utils/csv.js` | Genera la descarga CSV de las series históricas y nombres de archivo seguros. |
 | `js/utils/format.js` | Escapa HTML, normaliza texto y formatea valores y porcentajes. |
 | `js/utils/indicatorMetrics.js` | Centraliza el avance anual, avance hacia Meta 2027, normalización de nulos y semáforo. |
 | `js/utils/reportPackages.js` | Selecciona históricos exportables, agrega CSV a archivos ZIP y genera nombres de paquete. |
 | `js/utils/theme.js` | Define y asigna los cinco temas de color correspondientes a los Ejes Rectores. |
+| `js/views/programs.js` | Renderiza Inicio, el directorio de Programas y el selector compartido. |
+| `js/views/indicators.js` | Renderiza tabla, ficha, KPI y marcado de las gráficas de Indicadores. |
+| `js/views/reports.js` | Renderiza los dos paquetes de descarga de un programa. |
 | `js/views/sidebar.js` | Renderiza el árbol de Ejes Rectores, Ejes Generales y programas. |
 | `server/app.js` | Configura Express, compresión, caché de estáticos, frontend y rutas REST. |
 | `server/index.js` | Valida `PORT` e inicia Express en el puerto `3210` por defecto. |
 | `server/routes/programas.routes.js` | Expone consultas de programas e indicadores por número de programa. |
 | `server/routes/indicadores.routes.js` | Expone consultas generales y específicas de indicadores e históricos. |
 | `server/services/programRepository.js` | Precalcula el catálogo y ofrece índices por programa e indicador para las rutas locales. |
-| `test/*.test.js` | Verifica métricas, contrato de API, estado, repositorio, servidor y compresión. |
+| `test/*.test.js` | Verifica métricas, API, estado, repositorio, servidor, services y views puras. |
 | `analisis-diseno.json` | Conserva información de análisis y decisiones previas del sistema visual. |
 | `ESTRUCTURA_PROYECTO.md` | Documenta la arquitectura, responsabilidades, navegación y puntos de extensión actuales. |
 
@@ -97,7 +127,10 @@ flowchart LR
     F["js/config.js"] -->|"URL base"| A
     A -->|"GET /api/indicadores"| E["API externa en Render"]
     E -->|"Indicadores con programaNumero"| A
-    A --> V["Interfaz dinámica SIRA"]
+    A --> CT["Controllers"]
+    CT --> S["Services"]
+    A --> V["Views puras"]
+    V --> UI["Interfaz dinámica SIRA"]
 
     C --> D["js/data.js"]
     D --> R["programRepository.js"]
@@ -257,23 +290,17 @@ Los cuatro primeros campos provienen de `js/catalog.js`. `indicadores` se agrega
 
 ## Renderizado de la interfaz
 
-| Función | Vista o responsabilidad |
+| Módulo o función | Vista o responsabilidad |
 | --- | --- |
 | `renderAll()` | Coordina navegación primaria, sidebar y contenido principal. |
 | `renderPrimaryNavigation()` | Marca la sección primaria activa. |
 | `renderProgramSidebar()` | Inserta el árbol jerárquico generado por `views/sidebar.js`. |
 | `renderMainContent()` | Selecciona el renderer correspondiente al nivel actual. |
-| `renderRectores()` | Genera las tarjetas de los cinco Ejes Rectores. |
-| `renderGeneralDirectory()` | Genera las cinco filas de Rectores y coordina la expansión inline. |
-| `renderRectorProgramGroup()` | Genera una fila de Ejes Generales y su panel lateral. |
-| `renderInlineProgramPanel()` | Muestra los programas a la derecha del Eje General activo. |
-| `renderProgramPicker()` | Genera el selector compartido por Indicadores y Reportes. |
-| `renderIndicadores()` | Genera la tabla técnica de indicadores. |
-| `renderReportes()` | Presenta los dos paquetes ZIP disponibles para un programa. |
-| `indicatorRow()` | Muestra nombre, último avance, año y cumplimiento respecto a Meta 2027. |
-| `buildFicha()` | Construye la ficha expandible y su resumen técnico. |
-| `renderAnnualChart()` | Compara resultado anterior, programado y resultado del ejercicio. |
-| `renderHistoricChart()` | Traza las series históricas y muestra su descarga CSV cuando existen datos. |
+| `views/programs.js` | Genera Inicio, las filas de Rectores, sus paneles y el selector compartido. |
+| `views/indicators.js` | Genera tabla, filas, ficha, KPI y marcado anual/histórico. |
+| `components/historicChart.js` | Convierte el marcado histórico en una gráfica Chart.js y destruye instancias anteriores. |
+| `views/reports.js` | Presenta los dos paquetes ZIP disponibles para un programa. |
+| `views/sidebar.js` | Genera la navegación jerárquica lateral. |
 
 La tabla de indicadores utiliza tres columnas y no requiere desplazamiento lateral:
 
@@ -379,11 +406,11 @@ npm start
 - Cambiar la URL externa desde `js/config.js`; si cambia el contrato, actualizar el adaptador de `js/api.js` conservando `programaNumero` como llave de relación.
 - Actualizar `js/catalog.js` cuando cambie la estructura institucional de Ejes Rectores, Ejes Generales o programas.
 - Reemplazar `js/data.js` por una fuente persistente para las rutas locales.
-- Agregar campos del indicador y mostrarlos desde `buildFicha()`.
-- Incorporar vistas nuevas en el mapa de renderizadores de `renderMainContent()`.
+- Agregar campos del indicador y mostrarlos desde `views/indicators.js`.
+- Incorporar vistas nuevas como módulos puros y conectarlas desde `renderMainContent()`.
 - Agregar acciones declarativas mediante nuevos valores de `data-action`.
 - Integrar el logotipo oficial SIRA en el espacio de identidad del header y footer.
-- Modificar la identidad general desde los tokens definidos al inicio de `css/styles.css`.
+- Modificar la identidad general desde `css/tokens.css`.
 
 ## Validaciones
 

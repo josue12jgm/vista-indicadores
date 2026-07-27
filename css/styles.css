@@ -1,83 +1,3 @@
-:root {
-    --sira-blue: #1A87BA;
-    --sira-blue-deep: #1E678F;
-    --sira-orange: #E66023;
-    --sira-red-orange: #D1361F;
-    --sira-graphite: #425464;
-    --sira-blue-soft: #D6E6EE;
-    --sira-orange-soft: #F3DED9;
-    --sira-navy: #123D55;
-    --petroleum: #123D55;
-    --petroleum-deep: #123D55;
-    --petroleum-mid: #1E678F;
-    --petroleum-light: #1A87BA;
-    --petroleum-accent: #1A87BA;
-    --petroleum-bg: #D6E6EE;
-    --chart-target: #E66023;
-    --chart-target-soft: #F2A17A;
-    --bg-body: #EEF5F8;
-    --bg-surface: #FFFFFF;
-    --bg-subtle: #F8FAFC;
-    --text-primary: #0F172A;
-    --text-secondary: #425464;
-    --text-muted: #94A3B8;
-    --border: #E2E8F0;
-    --border-light: #F1F5F9;
-    --sem-green: #059669;
-    --sem-green-bg: #D1FAE5;
-    --sem-yellow: #D97706;
-    --sem-yellow-bg: #FEF3C7;
-    --sem-red: #DC2626;
-    --sem-red-bg: #FEE2E2;
-    --sem-gray: #94A3B8;
-    --sem-gray-bg: #F1F5F9;
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, .04);
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, .07), 0 2px 4px -2px rgba(0, 0, 0, .04);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, .08), 0 4px 6px -4px rgba(0, 0, 0, .03);
-    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, .1), 0 8px 10px -6px rgba(0, 0, 0, .04);
-    --r-sm: 6px;
-    --r-md: 10px;
-    --r-lg: 14px;
-    --r-xl: 20px;
-    --r-full: 9999px;
-    --ease: cubic-bezier(.4, 0, .2, 1);
-    --transition: all .3s var(--ease);
-}
-
-*,
-*::before,
-*::after {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box
-}
-
-body {
-    display: flex;
-    flex-direction: column;
-    font-family: Montserrat, -apple-system, BlinkMacSystemFont, sans-serif;
-    font-optical-sizing: auto;
-    background: var(--bg-body);
-    color: var(--text-primary);
-    min-height: 100vh;
-    -webkit-font-smoothing: antialiased
-}
-
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px
-}
-
-::-webkit-scrollbar-track {
-    background: transparent
-}
-
-::-webkit-scrollbar-thumb {
-    background: #CBD5E1;
-    border-radius: 10px
-}
-
 .app-header {
     min-height: 72px;
     background: var(--sira-navy);
@@ -893,161 +813,6 @@ body {
     line-height: 1.55
 }
 
-.report-panel {
-    padding: 22px;
-    background: white;
-    border: 1px solid var(--border);
-    border-top: 4px solid var(--theme-bg);
-    border-radius: var(--r-lg)
-}
-
-.report-program-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 20px;
-    margin-bottom: 20px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--border)
-}
-
-.report-program-header>div,
-.report-package-card>div {
-    min-width: 0
-}
-
-.report-program-header span:first-child {
-    display: block;
-    margin-bottom: 5px;
-    color: var(--theme-color);
-    font-size: .65rem;
-    font-weight: 800;
-    letter-spacing: .06em;
-    text-transform: uppercase
-}
-
-.report-program-header h3 {
-    color: var(--sira-navy);
-    font-size: 1.05rem;
-    line-height: 1.35;
-    overflow-wrap: anywhere
-}
-
-.report-program-header p {
-    margin-top: 5px;
-    color: var(--text-secondary);
-    font-size: .72rem;
-    overflow-wrap: anywhere
-}
-
-.report-program-count {
-    flex: 0 0 auto;
-    padding: 6px 10px;
-    color: var(--theme-color);
-    background: var(--theme-light);
-    border-radius: var(--r-full);
-    font-size: .67rem;
-    font-weight: 750
-}
-
-.report-package-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px
-}
-
-.report-package-card {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 14px;
-    padding: 18px;
-    background: var(--bg-subtle);
-    border: 1px solid var(--border);
-    border-radius: var(--r-md)
-}
-
-.report-package-icon {
-    display: grid;
-    width: 42px;
-    height: 42px;
-    place-items: center;
-    overflow: hidden;
-    color: var(--theme-color);
-    background: var(--theme-light);
-    border-radius: 10px;
-    font-size: 1.45rem
-}
-
-.report-package-card h4 {
-    margin-bottom: 5px;
-    color: var(--text-primary);
-    font-size: .9rem
-}
-
-.report-package-card p {
-    color: var(--text-secondary);
-    font-size: .72rem;
-    line-height: 1.5
-}
-
-.report-package-meta {
-    grid-column: 1/-1;
-    color: var(--text-secondary);
-    font-size: .66rem;
-    font-weight: 700
-}
-
-.btn-report-download {
-    grid-column: 1/-1;
-    display: inline-flex;
-    min-height: 40px;
-    padding: 9px 13px;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    color: white;
-    background: var(--sira-blue-deep);
-    border: 0;
-    border-radius: var(--r-sm);
-    cursor: pointer;
-    font: inherit;
-    font-size: .7rem;
-    font-weight: 750;
-    transition: var(--transition)
-}
-
-.btn-report-download:hover:not(:disabled):not(.is-download-locked) {
-    background: var(--sira-navy);
-    transform: translateY(-1px)
-}
-
-.btn-report-download:disabled {
-    color: #7A8994;
-    background: #DEE5E9;
-    cursor: not-allowed
-}
-
-.btn-report-download.is-download-locked {
-    cursor: wait
-}
-
-.btn-report-download .material-symbols-outlined {
-    flex: 0 0 1rem;
-    width: 1rem;
-    height: 1rem;
-    overflow: hidden;
-    font-size: 1rem;
-    line-height: 1
-}
-
-.report-status {
-    min-height: 20px;
-    margin-top: 12px;
-    color: var(--sira-blue-deep);
-    font-size: .7rem;
-    font-weight: 650
-}
-
 .program-title-box {
     width: 100%;
     margin-bottom: 14px;
@@ -1290,7 +1055,9 @@ tbody td {
     flex-direction: column;
     gap: 14px;
     box-shadow: inset 0 1px 0 var(--border-light);
-    border-top: 3px solid var(--theme-color);
+    border: 3px solid var(--theme-color);
+    border-top-width: 3px;
+    border-left-width: 0px;
     animation: fichaSlide .3s var(--ease)
 }
 
@@ -1377,6 +1144,26 @@ tbody td {
     line-height: 1.25;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere
+}
+
+.ficha-kpi-period select {
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    color: var(--text-primary);
+    background: white;
+    border: 1px solid var(--theme-color);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    font: inherit;
+    font-size: .75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums
+}
+
+.ficha-kpi-period select:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--theme-color) 28%, transparent);
+    outline-offset: 1px
 }
 
 .ficha-kpi.status {
