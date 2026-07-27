@@ -1016,7 +1016,7 @@ body {
     transition: var(--transition)
 }
 
-.btn-report-download:hover:not(:disabled) {
+.btn-report-download:hover:not(:disabled):not(.is-download-locked) {
     background: var(--sira-navy);
     transform: translateY(-1px)
 }
@@ -1025,6 +1025,10 @@ body {
     color: #7A8994;
     background: #DEE5E9;
     cursor: not-allowed
+}
+
+.btn-report-download.is-download-locked {
+    cursor: wait
 }
 
 .btn-report-download .material-symbols-outlined {

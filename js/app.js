@@ -390,7 +390,7 @@ function renderGeneralDirectory(programs, animate = true) {
 
     ui.mainContent.innerHTML = `
         <div class="section-heading ${animationClass}">
-            <span class="section-kicker">Programas institucionales</span>
+            <span class="section-kicker">Programas</span>
             <h2>Explora por Eje General</h2>
         </div>
         <div class="general-directory ${animationClass}">
@@ -639,7 +639,7 @@ function renderIndicadores(program, animate = true) {
 
     const historicIndicator = indicators.find(indicator => (
         indicator.id === state.expandedIndicatorId
-        && state.fichaChartModes[indicator.id] === 'historic'
+        && (state.fichaChartModes[indicator.id] || 'historic') === 'historic'
     ));
     if (historicIndicator) mountHistoricChart(historicIndicator);
 }
@@ -759,15 +759,10 @@ function toggleFicha(id) {
 }
 
 function buildFicha(indicator) {
-    const mode = state.fichaChartModes[indicator.id] || 'annual';
-    const metaValue = formatValue(indicator.meta2027);
-    const metaUnit = typeof indicator.siglas === 'string' ? indicator.siglas.trim() : '';
-    const formattedMeta2027 = metaValue === '—' || !metaUnit
-        ? metaValue
-        : `${metaValue} ${metaUnit}`;
-    const chart = mode === 'historic'
-        ? renderHistoricChart(indicator)
-        : renderAnnualChart(indicator);
+    const mode = state.fichaChartModes[indicator.id] || 'historic';
+    const chart = mode === 'annual'
+        ? renderAnnualChart(indicator)
+        : renderHistoricChart(indicator);
 
     return `
         <tr class="ficha-row ficha-outer open" id="ficha-${escapeHtml(indicator.id)}">
@@ -785,8 +780,8 @@ function buildFicha(indicator) {
                             ${renderField('Descripción', indicator.descripcion, true)}
                             ${renderField('Sentido', indicator.sentido)}
                             ${renderField('Unidad', indicator.unidad ?? 'Valor')}
-                            ${renderField('Línea base', formatValue(indicator.lineaBase))}
-                            ${renderField('Meta 2027', formattedMeta2027)}
+                            ${renderField('Línea base', formatIndicatorValue(indicator.lineaBase, indicator))}
+                            ${renderField('Meta 2027', formatIndicatorValue(indicator.meta2027, indicator))}
                             ${renderField('Fórmula', indicator.formula, false, 'mono')}
                             <div class="ficha-download-field">
                                 <button type="button" class="btn-download-ficha" data-action="download-ficha" data-id="${escapeHtml(indicator.id)}">
@@ -797,8 +792,8 @@ function buildFicha(indicator) {
                         </div>
                         <div class="ficha-chart-box">
                             <div class="chart-toolbar" aria-label="Tipo de gráfica">
-                                <button type="button" class="${mode === 'annual' ? 'active' : ''}" data-action="chart-mode" data-id="${escapeHtml(indicator.id)}" data-mode="annual" aria-pressed="${mode === 'annual'}">Anual</button>
                                 <button type="button" class="${mode === 'historic' ? 'active' : ''}" data-action="chart-mode" data-id="${escapeHtml(indicator.id)}" data-mode="historic" aria-pressed="${mode === 'historic'}">Histórico</button>
+                                <button type="button" class="${mode === 'annual' ? 'active' : ''}" data-action="chart-mode" data-id="${escapeHtml(indicator.id)}" data-mode="annual" aria-pressed="${mode === 'annual'}">Anual</button>
                             </div>
                             <div class="chart-body">${chart}</div>
                         </div>
@@ -814,10 +809,19 @@ function renderAnnualKpis(indicator) {
 
     return `
         ${renderKpi('Periodo', formatValue(point?.anio))}
-        ${renderKpi('Meta programada', formatValue(point?.programado))}
-        ${renderKpi('Resultado observado', formatValue(point?.resultado), statusColor)}
+        ${renderKpi('Meta programada', formatIndicatorValue(point?.programado, indicator))}
+        ${renderKpi('Resultado observado', formatIndicatorValue(point?.resultado, indicator), statusColor)}
         ${renderKpi('Cumplimiento anual', formatProgress(progress), statusColor)}
         ${renderKpi('Estado', statusLabel(status), statusColor, `status status-${status}`)}`;
+}
+
+function formatIndicatorValue(value, indicator) {
+    const formattedValue = formatValue(value);
+    const acronym = typeof indicator?.siglas === 'string' ? indicator.siglas.trim() : '';
+
+    return formattedValue === '—' || !acronym
+        ? formattedValue
+        : `${formattedValue} ${acronym}`;
 }
 
 function renderKpi(label, value, color = '', extraClass = '') {
@@ -841,7 +845,7 @@ function renderField(label, value, full = false, extraClass = '') {
 
 function setFichaChartMode(id, mode) {
     if (!['annual', 'historic'].includes(mode)) return;
-    if ((state.fichaChartModes[id] || 'annual') === mode) return;
+    if ((state.fichaChartModes[id] || 'historic') === mode) return;
 
     state.fichaChartModes[id] = mode;
     if (!updateFichaChart(id)) renderAll(false);
@@ -863,7 +867,7 @@ function updateFichaChart(id) {
     const kpis = ficha?.querySelector('.ficha-kpis');
     if (!indicator || !ficha || !chartBody || !kpis) return false;
 
-    const mode = state.fichaChartModes[id] || 'annual';
+    const mode = state.fichaChartModes[id] || 'historic';
     destroyHistoricChart();
     chartBody.innerHTML = mode === 'historic'
         ? renderHistoricChart(indicator)
@@ -1036,7 +1040,13 @@ async function downloadProgramPackage(type, button) {
 
     reportDownloadActive = true;
     document.querySelectorAll('[data-action="download-program-package"]').forEach(item => {
-        item.disabled = true;
+        if (item === button) {
+            item.disabled = true;
+            return;
+        }
+
+        item.setAttribute('aria-disabled', 'true');
+        item.classList.add('is-download-locked');
     });
     const programPicker = document.querySelector('.program-select[data-section="reportes"]');
     if (programPicker) programPicker.disabled = true;
@@ -1095,6 +1105,8 @@ async function downloadProgramPackage(type, button) {
         if (label) label.textContent = type === 'fichas' ? 'Descargar paquete de fichas' : 'Descargar paquete CSV';
         document.querySelectorAll('[data-action="download-program-package"]').forEach(item => {
             const hasFiles = item.dataset.type === 'fichas' ? indicators.length > 0 : csvIndicators.length > 0;
+            item.removeAttribute('aria-disabled');
+            item.classList.remove('is-download-locked');
             item.disabled = !hasFiles;
         });
         if (programPicker) programPicker.disabled = false;
