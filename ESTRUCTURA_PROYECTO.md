@@ -33,6 +33,7 @@ vista indicadores/
 │   ├── data.js
 │   ├── state.js
 │   ├── components/
+│   │   ├── annualChart.js
 │   │   └── historicChart.js
 │   ├── controllers/
 │   │   ├── indicatorController.js
@@ -91,7 +92,8 @@ vista indicadores/
 | `js/config.js` | Define la URL base de la API externa consumida por el navegador. |
 | `js/state.js` | Crea el estado principal, restaura rutas y administra la expansión contextual del sidebar. |
 | `js/data.js` | Contiene la fuente demostrativa utilizada por la API incluida en este repositorio. |
-| `js/components/historicChart.js` | Administra el montaje, actualización y destrucción de la instancia Chart.js. |
+| `js/components/annualChart.js` | Administra la gráfica horizontal de comparación anual en Chart.js. |
+| `js/components/historicChart.js` | Administra el montaje, actualización y destrucción de la gráfica histórica en Chart.js. |
 | `js/controllers/indicatorController.js` | Coordina las descargas de fichas técnicas e históricos CSV. |
 | `js/controllers/reportController.js` | Coordina el estado y las interacciones de los paquetes ZIP. |
 | `js/services/downloadService.js` | Centraliza la descarga en navegador de objetos `Blob`. |

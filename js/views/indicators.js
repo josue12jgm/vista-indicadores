@@ -97,13 +97,14 @@ export function annualSelection(indicator, selectedYear) {
         ? { anio: 'Actual', programado: indicator.metaAnual, resultado: indicator.resultadoAnual }
         : null;
     const point = rows.find(row => row.anio === effectiveYear) || latestReported || rows.at(-1) || fallbackPoint;
+    const previous = point ? previousResult(indicator, point.anio) : null;
     const progress = point
         ? calculateExerciseProgress(indicator.sentido, point.programado, point.resultado)
         : null;
     const normalizedProgress = progress === null ? null : Math.max(0, Math.min(progress, 150));
     const status = rows.length ? statusFromProgress(normalizedProgress) : indicator.semaforo;
 
-    return { rows, point, progress: normalizedProgress, status };
+    return { rows, point, previous, progress: normalizedProgress, status };
 }
 
 export function renderAnnualKpis(indicator, selectedYear) {
@@ -126,34 +127,6 @@ function previousResult(indicator, year) {
         : (history[index - 1].resultado ?? indicator.lineaBase);
 }
 
-function annualGap(indicator, point) {
-    if (!Number.isFinite(point.resultado) || !Number.isFinite(point.programado)) {
-        return { className: 'neutral', label: 'Sin dato' };
-    }
-
-    const difference = point.resultado - point.programado;
-    if (difference === 0) return { className: 'neutral', label: 'En meta' };
-
-    const absoluteDifference = Math.abs(difference).toFixed(1);
-    if (indicator.sentido === 'Constante') {
-        return { className: 'bad', label: `${absoluteDifference} pts de desviación` };
-    }
-    if (indicator.sentido === 'Descendente') {
-        return difference < 0
-            ? { className: 'good', label: `${absoluteDifference} pts debajo` }
-            : { className: 'bad', label: `${absoluteDifference} pts arriba` };
-    }
-
-    return difference > 0
-        ? { className: 'good', label: `${absoluteDifference} pts arriba` }
-        : { className: 'bad', label: `${absoluteDifference} pts debajo` };
-}
-
-function valuePosition(value, min, max) {
-    if (!Number.isFinite(value)) return 0;
-    return max === min ? 50 : Math.max(0, Math.min((value - min) / (max - min) * 100, 100));
-}
-
 function favorableValueLabel(sense) {
     if (sense === 'Descendente') return 'Un valor menor es favorable';
     if (sense === 'Constante') return 'Mantener el valor es favorable';
@@ -165,25 +138,12 @@ export function renderAnnualChart(indicator, selectedYear) {
         return '<div class="chart-heading">Sin histórico disponible</div>';
     }
 
-    const { rows, point, status } = annualSelection(indicator, selectedYear);
+    const { rows, point, previous } = annualSelection(indicator, selectedYear);
     if (!point) return '<div class="chart-heading">Sin comparación anual disponible</div>';
 
-    const previous = previousResult(indicator, point.anio);
-    const scoreColor = semColor(status);
-    const gap = annualGap(indicator, point);
     const values = [previous, point.programado, point.resultado].filter(Number.isFinite);
     if (!values.length) return '<div class="chart-heading">Sin comparación anual disponible</div>';
-
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const padding = Math.max((max - min) * 0.18, 0.5);
-    const scaleMin = Math.max(0, min - padding);
-    const scaleMax = max + padding;
-    const previousPosition = valuePosition(previous, scaleMin, scaleMax);
-    const programmedPosition = valuePosition(point.programado, scaleMin, scaleMax);
-    const resultPosition = valuePosition(point.resultado, scaleMin, scaleMax);
-    const gapLeft = Math.min(programmedPosition, resultPosition);
-    const gapWidth = Math.abs(programmedPosition - resultPosition);
+    const accessibleLabel = `Comparación anual de ${indicator.nombre}: resultado anterior ${formatIndicatorValue(previous, indicator)}, meta programada ${formatIndicatorValue(point.programado, indicator)} y resultado observado ${formatIndicatorValue(point.resultado, indicator)}`;
 
     return `
         <div class="chart-head-row">
@@ -197,22 +157,12 @@ export function renderAnnualChart(indicator, selectedYear) {
         </div>
         <div class="annual-chart">
             <div class="year-card">
-                <div class="annual-metrics">
-                    <div><span>Resultado anterior</span><strong style="color:var(--sem-gray)">${escapeHtml(formatValue(previous))}</strong></div>
-                    <div><span>Meta programada</span><strong style="color:var(--sem-yellow)">${escapeHtml(formatValue(point.programado))}</strong></div>
-                    <div><span>Resultado</span><strong style="color:${scoreColor}">${escapeHtml(formatValue(point.resultado))}</strong></div>
+                <div class="annual-chart-canvas">
+                    <canvas data-annual-chart="${escapeHtml(indicator.id)}" role="img" aria-label="${escapeHtml(accessibleLabel)}">
+                        ${escapeHtml(accessibleLabel)}.
+                    </canvas>
                 </div>
-                <div class="target-rail">
-                    <div class="gap-band ${gap.className}" style="left:${gapLeft}%;width:${gapWidth}%" title="${escapeHtml(gap.label)}"></div>
-                    <span class="baseline-marker" style="left:${previousPosition}%"><i></i><em>Anterior</em></span>
-                    <span class="programmed-marker" style="left:${programmedPosition}%"><i></i><em>Meta programada</em></span>
-                    <span class="result-marker" style="left:${resultPosition}%;background:${scoreColor}"><i>Resultado</i></span>
-                </div>
-                <div class="scale-row">
-                    <span>${scaleMin.toFixed(1)}</span>
-                    <span>${favorableValueLabel(indicator.sentido)}</span>
-                    <span>${scaleMax.toFixed(1)}</span>
-                </div>
+                <p class="annual-chart-direction">${favorableValueLabel(indicator.sentido)}</p>
             </div>
         </div>`;
 }

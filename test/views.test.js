@@ -46,6 +46,10 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.match(html, /Línea base/);
     assert.match(html, />5 %</);
     assert.match(html, /aria-pressed="true">Anual/);
+    assert.match(html, /data-annual-chart="ind-1"/);
+    assert.match(html, /resultado anterior/i);
+    assert.doesNotMatch(html, /class="annual-metrics"/);
+    assert.doesNotMatch(html, /target-rail/);
     assert.equal((html.match(/data-action="annual-year"/g) || []).length, 2);
     assert.equal((html.match(/value="2024" selected/g) || []).length, 2);
 });

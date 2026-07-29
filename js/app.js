@@ -1,6 +1,7 @@
 /** Punto de entrada del tablero y orquestación de sus vistas. */
 import { loadIndicatorsData, mergeCatalogWithIndicators } from './api.js';
 import { programCatalog } from './catalog.js';
+import { createAnnualChart } from './components/annualChart.js';
 import { createHistoricChart } from './components/historicChart.js';
 import { INDICATORS_API_BASE_URL } from './config.js';
 import { createIndicatorController } from './controllers/indicatorController.js';
@@ -39,6 +40,7 @@ let indicatorLoadStatus = 'loading';
 let indicatorLoadMessage = '';
 
 const ui = {};
+const annualChart = createAnnualChart();
 const historicChart = createHistoricChart();
 const getSelectedProgram = () => programsData.find(item => item.numero === state?.selectedProgramId);
 const indicatorController = createIndicatorController({
@@ -375,6 +377,7 @@ function selectProgramForSection(id, section) {
 }
 
 function renderMainContent(animate = true) {
+    annualChart.destroy();
     historicChart.destroy();
 
     if (state.activeSection === 'programas') {
@@ -451,11 +454,12 @@ function renderIndicadores(program, animate = true) {
         animate
     });
 
-    const historicIndicator = indicators.find(indicator => (
-        indicator.id === state.expandedIndicatorId
-        && (state.fichaChartModes[indicator.id] || 'historic') === 'historic'
-    ));
-    if (historicIndicator) historicChart.mount(historicIndicator);
+    const chartIndicator = indicators.find(indicator => indicator.id === state.expandedIndicatorId);
+    if (!chartIndicator) return;
+
+    const chartMode = state.fichaChartModes[chartIndicator.id] || 'historic';
+    if (chartMode === 'historic') historicChart.mount(chartIndicator);
+    else annualChart.mount(chartIndicator, state.fichaAnnualYears[chartIndicator.id]);
 }
 
 function renderReportes(animate = true) {
@@ -520,6 +524,7 @@ function updateFichaChart(id) {
 
     const mode = state.fichaChartModes[id] || 'historic';
     const selectedYear = state.fichaAnnualYears[id];
+    annualChart.destroy();
     historicChart.destroy();
     chartBody.innerHTML = mode === 'historic'
         ? renderHistoricChart(indicator)
@@ -533,6 +538,7 @@ function updateFichaChart(id) {
     });
 
     if (mode === 'historic') historicChart.mount(indicator);
+    else annualChart.mount(indicator, selectedYear);
 
     return true;
 }

@@ -1166,7 +1166,7 @@ tbody td {
 .ficha-kpi span {
     display: block;
     margin-bottom: 4px;
-    color: var(--text-muted);
+    color: var(--sem-gray);
     font-size: .56rem;
     font-weight: 800;
     letter-spacing: .05em;
@@ -1456,182 +1456,22 @@ tbody td {
     gap: 14px
 }
 
-.year-card-head,
-.scale-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px
-}
-
-.year-label {
-    font-size: .76rem;
-    font-weight: 800;
-    color: var(--theme-color)
-}
-
-.year-score {
-    font-size: .78rem;
-    font-weight: 800
-}
-
-.year-progress {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 7px
-}
-
-.year-progress-label {
-    color: var(--text-muted);
-    font-size: .6rem;
-    font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase
-}
-
-.annual-metrics {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: end;
-    gap: 14px
-}
-
-.annual-metrics>div {
-    display: flex;
-    flex-direction: column;
-    gap: 2px
-}
-
-.annual-metrics span {
-    font-size: .6rem;
-    font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase
-}
-
-.annual-metrics strong {
-    font-size: .94rem;
-    font-variant-numeric: tabular-nums
-}
-
-.target-rail {
-    height: 90px;
+.annual-chart-canvas {
     position: relative;
-    margin-top: 4px;
+    width: 100%;
+    height: 220px;
+    padding: 8px 6px 2px;
     background: var(--bg-surface);
     border: 1px solid var(--border-light);
     border-radius: var(--r-md)
 }
 
-.target-rail::before {
-    content: "";
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    top: 42px;
-    height: 7px;
-    transform: translateY(-50%);
-    background: var(--border);
-    border-radius: var(--r-full)
-}
-
-.gap-band {
-    position: absolute;
-    top: 42px;
-    height: 10px;
-    transform: translateY(-50%);
-    border-radius: var(--r-full);
-    opacity: .35
-}
-
-.gap-band.good {
-    background: var(--sem-green)
-}
-
-.gap-band.bad {
-    background: var(--sem-red)
-}
-
-.gap-band.neutral {
-    background: var(--sem-gray)
-}
-
-.baseline-marker,
-.programmed-marker,
-.result-marker {
-    position: absolute;
-    top: 42px;
-    transform: translate(-50%, -50%);
-    z-index: 2
-}
-
-.baseline-marker i,
-.programmed-marker i {
-    display: block;
-    width: 5px;
-    height: 24px;
-    border-radius: var(--r-full);
-    background: var(--sem-gray)
-}
-
-.programmed-marker i {
-    height: 30px;
-    background: var(--theme-color)
-}
-
-.result-marker {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    border: 3px solid white;
-    box-shadow: 0 0 0 2px currentColor, var(--shadow-sm)
-}
-
-.baseline-marker em,
-.programmed-marker em,
-.result-marker i {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    color: var(--text-muted);
-    font-size: .58rem;
-    font-style: normal;
-    font-weight: 800;
-    text-transform: uppercase;
-    white-space: nowrap;
-    background: white;
-    border: 1px solid var(--border-light);
-    border-radius: 4px;
-    padding: 2px 5px;
-    box-shadow: var(--shadow-xs)
-}
-
-.programmed-marker em {
-    top: -33px;
-    color: var(--theme-color)
-}
-
-.baseline-marker em {
-    top: 26px;
-    color: var(--text-secondary)
-}
-
-.result-marker i {
-    top: 44px;
-    color: inherit;
-    font-weight: 900
-}
-
-.scale-row {
-    color: var(--text-muted);
-    font-size: .6rem;
-    font-weight: 700
-}
-
-.chart-note {
-    color: var(--text-muted);
-    font-size: .76rem;
-    line-height: 1.45
+.annual-chart-direction {
+    margin: -4px 0 0;
+    color: var(--text-secondary);
+    font-size: .78rem;
+    font-weight: 700;
+    text-align: center
 }
 
 .history-chart {
@@ -1946,12 +1786,6 @@ tbody td {
         flex-direction: column
     }
 
-    .annual-metrics {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-        gap: 14px 18px
-    }
-
     .year-card,
     .history-chart-canvas {
         min-width: 360px
@@ -2049,12 +1883,8 @@ tbody td {
         border-left: 0
     }
 
-    .annual-metrics {
-        grid-template-columns: 1fr
-    }
-
-    .target-rail {
-        height: 92px
+    .annual-chart-canvas {
+        height: 240px
     }
 
     .history-chart-canvas {

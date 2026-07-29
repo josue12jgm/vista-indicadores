@@ -314,6 +314,7 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 | `js/api.js` | Ejecuta la petición, valida el contrato y normaliza la respuesta. |
 | `js/catalog.js` | Define la jerarquía institucional y los 40 programas. |
 | `js/utils/indicatorMetrics.js` | Calcula avances, valores efectivos y semáforo. |
+| `js/components/annualChart.js` | Configura la comparación anual con barras horizontales de Chart.js. |
 | `js/views/indicators.js` | Presenta la tabla, los KPI y las gráficas de indicadores. |
 | `js/utils/collections.js` | Calcula promedios de avance para las tarjetas. |
 | `js/services/fichaService.js` | Descarga fichas oficiales o genera una alternativa local. |

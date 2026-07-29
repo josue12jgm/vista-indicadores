@@ -30,13 +30,14 @@ export function createHistoricChart() {
         const borderColor = cssColor('--border', '#E2E8F0');
         const targetColor = cssColor('--chart-target', '#E66023');
         const targetSoftColor = cssColor('--chart-target-soft', '#F2A17A');
-        const gray = cssColor('--sem-gray', '#94A3B8');
+        const gray = cssColor('--sem-gray', '#64748B');
         const numberFormatter = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 });
         const axisUnit = typeof indicator.unidad === 'string' ? indicator.unidad.trim() : '';
         const tooltipUnit = typeof indicator.siglas === 'string' && indicator.siglas.trim()
             ? indicator.siglas.trim()
             : axisUnit;
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const defaultGenerateLegendLabels = window.Chart.defaults.plugins.legend.labels.generateLabels;
 
         chart = new window.Chart(canvas, {
             type: 'bar',
@@ -88,6 +89,16 @@ export function createHistoricChart() {
                             color: textColor,
                             usePointStyle: true,
                             padding: 18,
+                            generateLabels: chartInstance => defaultGenerateLegendLabels(chartInstance).map(label => (
+                                label.datasetIndex === 1
+                                    ? {
+                                        ...label,
+                                        fillStyle: themeColor,
+                                        strokeStyle: themeColor,
+                                        lineWidth: 3
+                                    }
+                                    : label
+                            )),
                             font: { family: 'Montserrat', size: 11, weight: '700' }
                         }
                     },
