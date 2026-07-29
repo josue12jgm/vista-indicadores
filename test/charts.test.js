@@ -77,6 +77,9 @@ test('configura la comparación anual como barras horizontales', () => {
         ]);
         assert.equal(chartConfig.data.datasets[0].borderWidth, 2);
         assert.equal(chartConfig.options.layout.padding.right, 96);
+        assert.equal(chartConfig.options.scales.x.title.font.size, 12);
+        assert.equal(chartConfig.options.scales.x.ticks.font.size, 11);
+        assert.equal(chartConfig.options.scales.y.ticks.font.size, 12);
 
         const labels = [];
         chartConfig.plugins[0].afterDatasetsDraw({

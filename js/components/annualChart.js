@@ -56,7 +56,7 @@ export function createAnnualChart() {
                 const bars = chartInstance.getDatasetMeta(0).data;
 
                 ctx.save();
-                ctx.font = '700 11px Montserrat';
+                ctx.font = '700 14px Montserrat';
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'middle';
                 bars.forEach((bar, index) => {
@@ -114,12 +114,12 @@ export function createAnnualChart() {
                             display: Boolean(axisUnit),
                             text: axisUnit,
                             color: textColor,
-                            font: { family: 'Montserrat', size: 11, weight: '700' }
+                            font: { family: 'Montserrat', size: 12, weight: '700' }
                         },
                         ticks: {
                             color: textColor,
                             callback: value => numberFormatter.format(value),
-                            font: { family: 'Montserrat', size: 10, weight: '600' }
+                            font: { family: 'Montserrat', size: 11, weight: '600' }
                         }
                     },
                     y: {
@@ -127,7 +127,7 @@ export function createAnnualChart() {
                         border: { display: false },
                         ticks: {
                             color: textColor,
-                            font: { family: 'Montserrat', size: 11, weight: '700' }
+                            font: { family: 'Montserrat', size: 12, weight: '700' }
                         }
                     }
                 }
