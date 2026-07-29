@@ -4,7 +4,7 @@
 
 SIRA es una interfaz de seguimiento de indicadores de programas derivados del Plan Estatal de Desarrollo 2021-2027. El proyecto utiliza HTML, CSS y JavaScript nativo en el frontend y Express para servir la aplicación. El repositorio conserva una API REST local demostrativa, mientras que el navegador consume la API externa configurada.
 
-La aplicación se sirve en `http://localhost:3210`. La jerarquía se construye desde un catálogo JavaScript estático y el navegador consulta `https://indicadores-api-pruebas.onrender.com/api/indicadores` para completar los datos dinámicos.
+La aplicación se sirve en `http://localhost:3210`. La jerarquía visible se construye desde el catálogo JavaScript completo y los indicadores se consultan por número de programa en la API externa.
 
 ## Árbol de archivos
 
@@ -88,7 +88,7 @@ vista indicadores/
 | `css/components/reports.css` | Contiene únicamente la presentación del centro de descargas y sus botones. |
 | `js/app.js` | Inicializa la aplicación, coordina estado, navegación, eventos y montaje de views. |
 | `js/api.js` | Consulta la API configurada con timeout, valida el contrato y normaliza números e históricos. |
-| `js/catalog.js` | Define los Ejes Rectores, Ejes Generales y 40 programas disponibles sin depender de la API. |
+| `js/catalog.js` | Define los 5 Ejes Rectores, 13 Ejes Generales y 40 programas utilizados por la interfaz y la API local demostrativa. |
 | `js/config.js` | Define la URL base de la API externa consumida por el navegador. |
 | `js/state.js` | Crea el estado principal, restaura rutas y administra la expansión contextual del sidebar. |
 | `js/data.js` | Contiene la fuente demostrativa utilizada por la API incluida en este repositorio. |
@@ -127,8 +127,9 @@ flowchart LR
     H --> A["app.js"]
     C["js/catalog.js"] -->|"Ejes y programas"| A
     F["js/config.js"] -->|"URL base"| A
-    A -->|"GET /api/indicadores"| E["API externa en Render"]
-    E -->|"Indicadores con programaNumero"| A
+    A -->|"GET /api/programas"| E["API externa"]
+    A -->|"GET /api/programas/:numero/indicadores"| E
+    E -->|"Respuestas con data"| A
     A --> CT["Controllers"]
     CT --> S["Services"]
     A --> V["Views puras"]
@@ -153,7 +154,7 @@ flowchart LR
 
 ### API de datos
 
-El frontend consume `GET https://indicadores-api-pruebas.onrender.com/api/indicadores`. Cada indicador incluye `programaNumero`, utilizado para asociarlo con el catálogo estático. El servidor local conserva las siguientes rutas demostrativas y de pruebas:
+El frontend consume `GET /api/programas` y después `GET /api/programas/:numero/indicadores` para cada programa recibido. El adaptador asigna `programaNumero` usando el contexto de la segunda ruta. El servidor local conserva las siguientes rutas demostrativas y de pruebas:
 
 ```http
 GET http://localhost:3210/api/health
@@ -174,8 +175,8 @@ Inicio | Programas | Indicadores | Reportes
 ```
 
 - Inicio presenta los cinco Ejes Rectores; al seleccionar uno, Programas muestra únicamente sus Ejes Generales.
-- Programas presenta los 13 Ejes Generales agrupados por Rector cuando no existe una selección activa.
-- Indicadores permite seleccionar cualquiera de los 40 programas.
+- Programas presenta los 13 Ejes Generales y sus 40 programas agrupados por Rector, aunque no tengan indicadores.
+- Indicadores y Reportes limitan sus selectores a los programas que devolvieron indicadores.
 - Reportes genera por programa un ZIP de fichas técnicas y otro ZIP con un CSV histórico por indicador.
 
 Programas muestra todos los grupos de Ejes Generales o solo el grupo del Rector seleccionado. Dentro del grupo, solo un Eje General puede permanecer desplegado; sus tarjetas se colocan en una columna izquierda y sus programas aparecen a la derecha. Cuando existe un filtro por Rector, la acción "Mostrar todos los Ejes Generales" restablece el directorio completo. Al seleccionar un programa, la aplicación activa Indicadores y abre su tabla.
@@ -201,11 +202,12 @@ El historial del navegador se sincroniza mediante `pushState`, `replaceState` y 
 
 1. Express sirve `index.html` desde `http://localhost:3210`.
 2. `index.html` carga `js/app.js` como módulo.
-3. `app.js` crea los 40 programas desde `js/catalog.js`, con arreglos de indicadores vacíos.
-4. Se construyen el mapa de temas y el estado inicial, y se renderiza inmediatamente toda la navegación.
-5. `api.js` consulta la API externa definida en `js/config.js` con un timeout de 10 segundos, valida la respuesta y ordena los históricos.
-6. Los indicadores se agrupan por `programaNumero` y se incorporan a los programas correspondientes.
-7. Si la API falla, el catálogo continúa navegable y la interfaz comunica que los indicadores no están disponibles.
+3. `app.js` crea los 40 programas desde `js/catalog.js`, con arreglos de indicadores vacíos, y renderiza el estado de carga.
+4. `api.js` consulta los programas disponibles con un timeout de 10 segundos.
+5. Los indicadores de cada programa se solicitan en paralelo y se normalizan al modelo interno.
+6. Los programas de la API se combinan por número con el catálogo sin reemplazar sus nombres ni su clasificación.
+7. Los selectores omiten programas sin indicadores, pero la navegación estructural conserva los 40 programas.
+8. Si la API falla, el catálogo continúa navegable y la interfaz comunica que los indicadores no están disponibles.
 
 La interfaz ya no contiene buscador ni tarjetas de resumen global.
 
@@ -250,11 +252,12 @@ Al seleccionar un programa, `revealProgramInSidebar()` cierra las ramas previame
     ejeGeneral: String,
     numero: Number,
     nombre: String,
+    numeroIndicadores: Number,
     indicadores: Indicator[]
 }
 ```
 
-Los cuatro primeros campos provienen de `js/catalog.js`. `indicadores` se agrega en tiempo de ejecución y permanece vacío cuando una consulta exitosa no devuelve registros para el programa.
+`ejeRector`, `ejeGeneral`, `numero` y `nombre` provienen de `js/catalog.js`. `numeroIndicadores` e `indicadores` se incorporan desde la API. Los programas con un arreglo vacío permanecen en Inicio, Programas y el sidebar, pero no aparecen como opciones normales en los selectores de Indicadores y Reportes.
 
 ### Indicador
 
@@ -268,7 +271,10 @@ Los cuatro primeros campos provienen de `js/catalog.js`. `indicadores` se agrega
     observacion: String,
     sentido: 'Ascendente' | 'Descendente' | 'Constante',
     unidad: String,
+    siglas: String | null,
+    dependencia: { nombre: String, siglas: String | null } | null,
     lineaBase: Number,
+    lineaBaseAnio: Number,
     metaAnual: Number,
     meta2027: Number,
     resultadoAnual: Number | null,
@@ -286,6 +292,7 @@ Los cuatro primeros campos provienen de `js/catalog.js`. `indicadores` se agrega
     anio: Number,
     programado: Number,
     resultado: Number,
+    fechaReporte: String | null,
     tipo: 'base' | undefined
 }
 ```
@@ -327,7 +334,7 @@ La aplicación utiliza delegación de eventos mediante atributos `data-action`.
 | `toggle-ficha` | Abre o cierra la ficha de un indicador. |
 | `chart-mode` | Alterna entre gráfica anual e histórica. |
 | `annual-year` | Cambia el ejercicio mostrado en la comparación anual. |
-| `download-ficha` | Descarga la ficha XLSX oficial o genera una alternativa local en HTML. |
+| `download-ficha` | Descarga la ficha PDF o XLSX oficial, o genera una alternativa local en HTML. |
 | `download-history-csv` | Descarga Año, Programado y Resultado del histórico en un CSV UTF-16LE compatible con Excel. |
 | `download-program-package` | Genera el ZIP de fichas o el ZIP de históricos CSV del programa. |
 | `toggle-sidebar-rector` | Expande o contrae un Eje Rector en el sidebar. |
@@ -405,7 +412,7 @@ npm start
 
 ## Puntos de extensión
 
-- Cambiar la URL externa desde `js/config.js`; si cambia el contrato, actualizar el adaptador de `js/api.js` conservando `programaNumero` como llave de relación.
+- Cambiar la URL externa desde `js/config.js`; si cambia el contrato, actualizar el adaptador de `js/api.js`.
 - Actualizar `js/catalog.js` cuando cambie la estructura institucional de Ejes Rectores, Ejes Generales o programas.
 - Reemplazar `js/data.js` por una fuente persistente para las rutas locales.
 - Agregar campos del indicador y mostrarlos desde `views/indicators.js`.

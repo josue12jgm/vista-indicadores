@@ -1,5 +1,5 @@
 /** Punto de entrada del tablero y orquestación de sus vistas. */
-import { loadIndicatorsData, mergeCatalogWithIndicators } from './api.js';
+import { loadProgramsWithIndicators, mergeCatalogWithPrograms } from './api.js';
 import { programCatalog } from './catalog.js';
 import { createAnnualChart } from './components/annualChart.js';
 import { createHistoricChart } from './components/historicChart.js';
@@ -43,6 +43,7 @@ const ui = {};
 const annualChart = createAnnualChart();
 const historicChart = createHistoricChart();
 const getSelectedProgram = () => programsData.find(item => item.numero === state?.selectedProgramId);
+const getProgramsWithIndicators = () => programsData.filter(program => program.indicadores?.length > 0);
 const indicatorController = createIndicatorController({
     getSelectedProgram,
     apiBaseUrl: INDICATORS_API_BASE_URL
@@ -93,7 +94,7 @@ async function init() {
     ui.sidebarCollapse = document.getElementById('sidebar-collapse');
     ui.sidebarBackdrop = document.getElementById('sidebar-backdrop');
 
-    programsData = mergeCatalogWithIndicators(programCatalog, []);
+    programsData = mergeCatalogWithPrograms(programCatalog, []);
     themeByRector = createThemeByRector(programsData);
     state = createAppState(programsData);
 
@@ -107,8 +108,9 @@ async function init() {
     syncBrowserHistory(true);
 
     try {
-        const indicators = await loadIndicatorsData({ baseUrl: INDICATORS_API_BASE_URL });
-        programsData = mergeCatalogWithIndicators(programCatalog, indicators);
+        const apiPrograms = await loadProgramsWithIndicators({ baseUrl: INDICATORS_API_BASE_URL });
+        programsData = mergeCatalogWithPrograms(programCatalog, apiPrograms);
+        themeByRector = createThemeByRector(programsData);
         state.filteredPrograms = [...programsData];
         indicatorLoadStatus = 'loaded';
     } catch (error) {
@@ -402,7 +404,7 @@ function renderIndicatorLoadNotice() {
     const title = failed ? 'Indicadores no disponibles' : 'Cargando indicadores';
     const message = failed
         ? indicatorLoadMessage
-        : 'La estructura del catálogo ya está disponible mientras se consulta la API.';
+        : 'Consultando los programas e indicadores disponibles.';
 
     return `
         <div class="data-notice ${failed ? 'is-error' : ''}" role="${failed ? 'alert' : 'status'}">
@@ -422,11 +424,18 @@ function renderGeneralDirectory(programs, animate = true) {
 }
 
 function renderProgramSelection(section, animate = true) {
-    ui.mainContent.innerHTML = renderProgramSelectionView(programsData, section, animate);
+    ui.mainContent.innerHTML = renderProgramSelectionView(getProgramsWithIndicators(), section, animate);
 }
 
 function renderProgramPicker(section, selectedProgramId = null, animationClass = '') {
-    return renderProgramPickerView(programsData, section, selectedProgramId, animationClass);
+    const selectedProgram = programsData.find(program => program.numero === selectedProgramId);
+    return renderProgramPickerView(
+        getProgramsWithIndicators(),
+        section,
+        selectedProgramId,
+        animationClass,
+        selectedProgram
+    );
 }
 
 function renderRectores(programs, animate = true) {

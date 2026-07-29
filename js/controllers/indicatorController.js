@@ -32,8 +32,8 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
 
         try {
             if (indicator.fichaTecnica && indicator.fichaUrl) {
-                const blob = await fetchOfficialFicha(indicator, apiBaseUrl);
-                downloadBlob(blob, fichaFileName(indicator.nombre, 'xlsx'));
+                const file = await fetchOfficialFicha(indicator, apiBaseUrl);
+                downloadBlob(file.blob, fichaFileName(indicator.nombre, file.extension));
             } else {
                 downloadGeneratedFicha(program, indicator);
             }

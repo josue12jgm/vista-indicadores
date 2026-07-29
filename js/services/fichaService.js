@@ -1,5 +1,18 @@
 import { escapeHtml, formatPercent, formatValue, normalizeSearch } from '../utils/format.js';
 
+function fileExtension(fileUrl, contentType, contentDisposition) {
+    if (contentType.includes('application/pdf')) return 'pdf';
+    if (contentType.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) {
+        return 'xlsx';
+    }
+
+    const dispositionMatch = contentDisposition.match(/filename\*?=(?:UTF-8''|["'])?[^;"']+\.(pdf|xlsx)/i);
+    if (dispositionMatch) return dispositionMatch[1].toLowerCase();
+
+    const urlMatch = fileUrl.pathname.match(/\.(pdf|xlsx)$/i);
+    return urlMatch?.[1].toLowerCase() || null;
+}
+
 export async function fetchOfficialFicha(indicator, apiBaseUrl) {
     const normalizedBaseUrl = `${apiBaseUrl.replace(/\/+$/, '')}/`;
     const fileUrl = new URL(indicator.fichaUrl, normalizedBaseUrl);
@@ -10,7 +23,7 @@ export async function fetchOfficialFicha(indicator, apiBaseUrl) {
 
     const response = await fetch(fileUrl, {
         headers: {
-            Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            Accept: 'application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream'
         }
     });
     if (!response.ok) {
@@ -18,17 +31,26 @@ export async function fetchOfficialFicha(indicator, apiBaseUrl) {
     }
 
     const contentType = response.headers.get('content-type')?.toLowerCase() || '';
-    if (
-        !contentType.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        && !contentType.includes('application/octet-stream')
-    ) {
-        throw new TypeError('La API no devolvió un archivo Excel válido');
+    const allowedContentType = contentType.includes('application/pdf')
+        || contentType.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        || contentType.includes('application/octet-stream');
+    if (!allowedContentType) {
+        throw new TypeError('La API no devolvió una ficha PDF o Excel válida');
     }
 
     const blob = await response.blob();
     if (!blob.size) throw new Error('La ficha técnica está vacía');
 
-    return blob;
+    const extension = fileExtension(
+        fileUrl,
+        contentType,
+        response.headers.get('content-disposition') || ''
+    );
+    if (!extension) {
+        throw new TypeError('No fue posible determinar el formato de la ficha técnica');
+    }
+
+    return { blob, extension };
 }
 
 export function generatedFichaBlob(program, indicator) {

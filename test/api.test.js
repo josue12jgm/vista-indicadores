@@ -1,112 +1,158 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
-    mergeCatalogWithIndicators,
+    loadProgramsWithIndicators,
+    mergeCatalogWithPrograms,
     normalizeIndicatorsData,
     normalizeProgramsData
 } from '../js/api.js';
 import { programCatalog } from '../js/catalog.js';
 
-function programFixture(overrides = {}) {
-    return {
-        numero: '1',
-        nombre: 'Programa',
-        ejeRector: 'Rector',
-        ejeGeneral: 'General',
-        indicadores: [{
-            id: 'ind-1',
-            nombre: 'Indicador',
-            sentido: 'Ascendente',
-            lineaBase: '5',
-            meta2027: '20',
-            FichaTecnica: true,
-            fichaUrl: '/api/indicadores/ind-1/ficha',
-            avance: '99.9',
-            historico: [
-                { anio: '2024', programado: '12', resultado: '10' },
-                { anio: '2023', programado: 9, resultado: 8 },
-                { anio: '2027', programado: 20, resultado: null }
-            ]
-        }],
-        ...overrides
+const programsPayload = JSON.parse(readFileSync(
+    new URL('../ejemplo json/api-programas.json', import.meta.url),
+    'utf8'
+));
+const indicatorsPayload = JSON.parse(readFileSync(
+    new URL('../ejemplo json/api-indicadores.json', import.meta.url),
+    'utf8'
+));
+
+test('normaliza el catálogo de programas de producción', () => {
+    const programs = normalizeProgramsData(programsPayload);
+    const program = programs.find(item => item.numero === 38);
+
+    assert.equal(programs.length, 4);
+    assert.deepEqual(program, {
+        numero: 38,
+        nombre: 'Para la Igualdad entre Mujeres y Hombres',
+        ejeRector: 'Ejes Transversales',
+        ejeGeneral: 'Igualdad e Inclusión',
+        numeroIndicadores: 4,
+        indicadores: []
+    });
+});
+
+test('normaliza indicadores anidados y deriva sus métricas', () => {
+    const indicators = normalizeIndicatorsData(indicatorsPayload, 38);
+    const first = indicators[0];
+
+    assert.equal(indicators.length, 4);
+    assert.equal(first.id, '4');
+    assert.equal(first.programaNumero, 38);
+    assert.equal(first.sentido, 'Descendente');
+    assert.equal(first.unidad, 'Razón');
+    assert.equal(first.siglas, null);
+    assert.deepEqual(first.dependencia, {
+        nombre: 'Instituto para la Mujer Nayarita',
+        siglas: 'INMUNAY'
+    });
+    assert.equal(first.lineaBase, 3.3);
+    assert.equal(first.lineaBaseAnio, 2021);
+    assert.equal(first.meta2027, 3);
+    assert.equal(first.resultadoAnual, 3.04);
+    assert.equal(first.metaAnual, 3.1);
+    assert.equal(first.avanceProgramado, '102.0');
+    assert.equal(first.avanceMeta, '86.7');
+    assert.deepEqual(first.historico.map(point => point.anio), [2021, 2022, 2023, 2024, 2025, 2026, 2027]);
+    assert.equal(first.historico[0].tipo, 'base');
+    assert.equal(first.historico[0].fechaReporte, '2026-07-20');
+    assert.equal(first.historico.at(-1).resultado, null);
+});
+
+test('identifica las fichas oficiales sin asumir su formato', () => {
+    const indicators = normalizeIndicatorsData(indicatorsPayload, 38);
+
+    assert.equal(indicators[0].fichaTecnica, false);
+    assert.equal(indicators[0].fichaUrl, null);
+    assert.equal(indicators[3].fichaTecnica, true);
+    assert.match(indicators[3].fichaUrl, /\.pdf$/);
+});
+
+test('acepta indicadores sin dependencia asignada', () => {
+    const payload = structuredClone(indicatorsPayload);
+    payload.data[0].dependencia = null;
+
+    const [indicator] = normalizeIndicatorsData(payload, 38);
+
+    assert.equal(indicator.dependencia, null);
+});
+
+test('rechaza respuestas sin el envoltorio data', () => {
+    assert.throws(() => normalizeProgramsData(programsPayload.data), /lista de programas/i);
+    assert.throws(() => normalizeIndicatorsData(indicatorsPayload.data, 38), /lista de indicadores/i);
+});
+
+test('rechaza programas e indicadores repetidos', () => {
+    const duplicatePrograms = { data: [programsPayload.data[0], programsPayload.data[0]] };
+    const duplicateIndicators = { data: [indicatorsPayload.data[0], indicatorsPayload.data[0]] };
+
+    assert.throws(() => normalizeProgramsData(duplicatePrograms), /repetido/i);
+    assert.throws(() => normalizeIndicatorsData(duplicateIndicators, 38), /repetido/i);
+});
+
+test('rechaza años fuera de rango antes de construir las gráficas', () => {
+    const payload = structuredClone(indicatorsPayload);
+    payload.data[0].resultados[0].anio = '1800';
+
+    assert.throws(() => normalizeIndicatorsData(payload, 38), /año válido/i);
+});
+
+test('consulta los indicadores por programa y omite programas vacíos', async t => {
+    const requests = [];
+    const programPayload = {
+        data: [
+            programsPayload.data.find(program => program.numero === 38),
+            { ...programsPayload.data.find(program => program.numero === 22), numero_indicadores: 0 }
+        ]
     };
-}
-
-function indicatorFixture(overrides = {}) {
-    const [indicator] = programFixture().indicadores;
-    return {
-        ...indicator,
-        programaNumero: '20',
-        ...overrides
+    const originalFetch = globalThis.fetch;
+    t.after(() => {
+        globalThis.fetch = originalFetch;
+    });
+    globalThis.fetch = async url => {
+        requests.push(String(url));
+        if (String(url).endsWith('/api/programas')) {
+            return new Response(JSON.stringify(programPayload), {
+                headers: { 'content-type': 'application/json' }
+            });
+        }
+        const payload = String(url).endsWith('/38/indicadores') ? indicatorsPayload : { data: [] };
+        return new Response(JSON.stringify(payload), {
+            headers: { 'content-type': 'application/json' }
+        });
     };
-}
 
-test('normaliza números y ordena históricos de la API', () => {
-    const [program] = normalizeProgramsData([programFixture()]);
+    const programs = await loadProgramsWithIndicators({ baseUrl: 'https://api.example.test/' });
 
-    assert.equal(program.numero, 1);
-    assert.equal(program.indicadores[0].resultadoAnual, 10);
-    assert.equal(program.indicadores[0].metaAnual, 12);
-    assert.equal(program.indicadores[0].avanceProgramado, '83.3');
-    assert.equal(program.indicadores[0].avanceMeta, '33.3');
-    assert.equal(program.indicadores[0].fichaTecnica, true);
-    assert.equal(program.indicadores[0].fichaUrl, '/api/indicadores/ind-1/ficha');
-    assert.ok(!('FichaTecnica' in program.indicadores[0]));
-    assert.ok(!('avance' in program.indicadores[0]));
-    assert.deepEqual(program.indicadores[0].historico.map(point => point.anio), [2023, 2024, 2027]);
-});
-
-test('rechaza años fuera de rango antes de construir una gráfica', () => {
-    const fixture = programFixture();
-    fixture.indicadores[0].historico[0].anio = 1000000000;
-
-    assert.throws(() => normalizeProgramsData([fixture]), /año/i);
-});
-
-test('rechaza identificadores de indicadores repetidos', () => {
-    const first = programFixture();
-    const second = programFixture({ numero: 2 });
-
-    assert.throws(() => normalizeProgramsData([first, second]), /repetido/i);
-});
-
-test('normaliza indicadores relacionados por número de programa', () => {
-    const [indicator] = normalizeIndicatorsData([indicatorFixture()]);
-
-    assert.equal(indicator.programaNumero, 20);
-    assert.equal(indicator.resultadoAnual, 10);
-    assert.equal(indicator.avanceProgramado, '83.3');
-    assert.equal(indicator.avanceMeta, '33.3');
-    assert.equal(indicator.fichaTecnica, true);
-    assert.equal(indicator.fichaUrl, '/api/indicadores/ind-1/ficha');
-    assert.ok(!('avance' in indicator));
-    assert.deepEqual(indicator.historico.map(point => point.anio), [2023, 2024, 2027]);
-});
-
-test('usa la ficha local cuando la API no entrega un archivo oficial', () => {
-    const [indicator] = normalizeIndicatorsData([
-        indicatorFixture({ FichaTecnica: false, fichaUrl: null })
+    assert.equal(programs.length, 1);
+    assert.equal(programs[0].numero, 38);
+    assert.equal(programs[0].indicadores.length, 4);
+    assert.deepEqual(requests.sort(), [
+        'https://api.example.test/api/programas',
+        'https://api.example.test/api/programas/38/indicadores'
     ]);
-
-    assert.equal(indicator.fichaTecnica, false);
-    assert.equal(indicator.fichaUrl, null);
 });
 
-test('combina indicadores con el catálogo y conserva programas vacíos', () => {
-    const indicators = normalizeIndicatorsData([indicatorFixture()]);
-    const programs = mergeCatalogWithIndicators(programCatalog, indicators);
+test('conserva el catálogo completo y agrega únicamente los indicadores disponibles', () => {
+    const apiPrograms = normalizeProgramsData(programsPayload);
+    const program38 = apiPrograms.find(program => program.numero === 38);
+    program38.indicadores = normalizeIndicatorsData(indicatorsPayload, 38);
+
+    const programs = mergeCatalogWithPrograms(programCatalog, [program38]);
 
     assert.equal(programs.length, 40);
-    assert.ok(programCatalog.every(program => !('indicadores' in program)));
-    assert.deepEqual(programs.find(program => program.numero === 20).indicadores, indicators);
-    assert.deepEqual(programs.find(program => program.numero === 19).indicadores, []);
+    assert.equal(new Set(programs.map(program => program.ejeRector)).size, 5);
+    assert.equal(new Set(programs.map(program => `${program.ejeRector}::${program.ejeGeneral}`)).size, 13);
+    assert.equal(programs.find(program => program.numero === 22).nombre, 'Cultura y arte para el bienestar social');
+    assert.equal(programs.find(program => program.numero === 35).nombre, 'Impulso a la ciencia, tecnología e innovación');
+    assert.equal(programs.find(program => program.numero === 38).indicadores.length, 4);
+    assert.deepEqual(programs.find(program => program.numero === 37).indicadores, []);
 });
 
-test('rechaza indicadores asociados a programas fuera del catálogo', () => {
-    const indicators = normalizeIndicatorsData([indicatorFixture({ programaNumero: 999 })]);
-
+test('rechaza programas de la API que no pertenecen al catálogo institucional', () => {
     assert.throws(
-        () => mergeCatalogWithIndicators(programCatalog, indicators),
+        () => mergeCatalogWithPrograms(programCatalog, [{ numero: 999, indicadores: [] }]),
         /no existe en el catálogo/i
     );
 });

@@ -50,8 +50,9 @@ export async function createReportPackage({
 
             if (indicator.fichaTecnica && indicator.fichaUrl && fetchFicha) {
                 try {
-                    blob = await fetchFicha(indicator);
-                    extension = 'xlsx';
+                    const file = await fetchFicha(indicator);
+                    blob = file.blob;
+                    extension = file.extension;
                 } catch (error) {
                     console.error('No se pudo agregar la ficha oficial; se usará la ficha local.', error);
                 }

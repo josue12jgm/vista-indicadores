@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderIndicatorsView } from '../js/views/indicators.js';
-import { renderHomeView, renderProgramSelection, renderProgramsDirectory } from '../js/views/programs.js';
+import {
+    renderHomeView,
+    renderProgramPicker,
+    renderProgramSelection,
+    renderProgramsDirectory
+} from '../js/views/programs.js';
 import { renderReportsView } from '../js/views/reports.js';
 
 const program = {
@@ -20,6 +25,10 @@ const program = {
         avanceProgramado: '87.5',
         sentido: 'Ascendente',
         semaforo: 'yellow',
+        dependencia: {
+            nombre: 'Instituto de prueba',
+            siglas: 'IP'
+        },
         historico: [
             { anio: 2021, tipo: 'base', resultado: 5 },
             { anio: 2024, programado: 8, resultado: 7 }
@@ -45,6 +54,9 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.match(html, />7 %</);
     assert.match(html, /Línea base/);
     assert.match(html, />5 %</);
+    assert.match(html, /Dependencia responsable/);
+    assert.match(html, /Instituto de prueba \(IP\)/);
+    assert.ok(html.indexOf('Dependencia responsable') < html.indexOf('Descargar ficha técnica'));
     assert.match(html, /aria-pressed="true">Anual/);
     assert.match(html, /data-annual-chart="ind-1"/);
     assert.match(html, /resultado anterior/i);
@@ -52,6 +64,26 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.doesNotMatch(html, /target-rail/);
     assert.equal((html.match(/data-action="annual-year"/g) || []).length, 2);
     assert.equal((html.match(/value="2024" selected/g) || []).length, 2);
+});
+
+test('la ficha muestra una dependencia no especificada cuando la API entrega null', () => {
+    const programWithoutDependency = {
+        ...program,
+        indicadores: [{ ...program.indicadores[0], dependencia: null }]
+    };
+    const html = renderIndicatorsView({
+        program: programWithoutDependency,
+        pickerMarkup: '<select></select>',
+        themeStyle: '--theme-color:#000',
+        loadStatus: 'loaded',
+        expandedIndicatorId: 'ind-1',
+        chartModes: {},
+        annualYears: {},
+        animate: false
+    });
+
+    assert.match(html, /Dependencia responsable/);
+    assert.match(html, /No especificada/);
 });
 
 test('la vista de reportes representa ambos paquetes de forma independiente', () => {
@@ -92,6 +124,28 @@ test('las vistas de navegación reciben datos y devuelven marcado autocontenido'
     assert.match(home, /Eje rector/);
     assert.match(selection, /data-action="select-program-picker"/);
     assert.match(selection, /20\. Programa de prueba/);
+});
+
+test('el selector limita sus opciones y representa un programa vacío abierto desde el directorio', () => {
+    const availableProgram = { ...program, ejeRector: 'Eje rector' };
+    const emptyProgram = {
+        ...availableProgram,
+        numero: 21,
+        nombre: 'Programa sin datos',
+        indicadores: []
+    };
+    const html = renderProgramPicker(
+        [availableProgram],
+        'indicadores',
+        emptyProgram.numero,
+        '',
+        emptyProgram
+    );
+
+    assert.match(html, /value="" selected disabled/);
+    assert.match(html, /21\. Programa sin datos \(sin indicadores\)/);
+    assert.match(html, /<option value="20"/);
+    assert.doesNotMatch(html, /<option value="21"/);
 });
 
 test('el directorio abre y marca el programa seleccionado dentro de su Eje General', () => {

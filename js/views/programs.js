@@ -193,8 +193,18 @@ export function renderProgramsDirectory({
         </div>`;
 }
 
-export function renderProgramPicker(programs, section, selectedProgramId = null, animationClass = '') {
+export function renderProgramPicker(
+    programs,
+    section,
+    selectedProgramId = null,
+    animationClass = '',
+    selectedProgram = null
+) {
     const isReports = section === 'reportes';
+    const selectedProgramIsAvailable = programs.some(program => program.numero === selectedProgramId);
+    const unavailableSelection = selectedProgramId !== null
+        && selectedProgram
+        && !selectedProgramIsAvailable;
     const groups = groupBy(programs, program => `${program.ejeRector}::${program.ejeGeneral}`);
     const options = [...groups.values()].map(groupPrograms => {
         const { ejeGeneral } = groupPrograms[0];
@@ -219,7 +229,11 @@ export function renderProgramPicker(programs, section, selectedProgramId = null,
             <label class="program-select-label">
                 <span>Programa</span>
                 <select class="program-select" data-action="select-program-picker" data-section="${section}">
-                    <option value="">Selecciona un programa</option>
+                    <option value="" ${unavailableSelection ? 'selected disabled' : ''}>
+                        ${unavailableSelection
+        ? `${escapeHtml(selectedProgram.numero)}. ${escapeHtml(selectedProgram.nombre)} (sin indicadores)`
+        : 'Selecciona un programa'}
+                    </option>
                     ${options}
                 </select>
             </label>

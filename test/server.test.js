@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeCatalogWithIndicators, normalizeIndicatorsData } from '../js/api.js';
-import { programCatalog } from '../js/catalog.js';
 import { app } from '../server/app.js';
 
-test('sirve y comprime los indicadores que se asocian al catálogo estático', async t => {
+test('sirve y comprime los indicadores de la API local demostrativa', async t => {
     const server = app.listen(0, '127.0.0.1');
     await new Promise((resolve, reject) => {
         server.once('listening', resolve);
@@ -43,9 +41,8 @@ test('sirve y comprime los indicadores que se asocian al catálogo estático', a
     assert.equal(indicatorsResponse.status, 200);
     assert.equal(indicatorsResponse.headers.get('content-encoding'), 'gzip');
 
-    const indicators = normalizeIndicatorsData(await indicatorsResponse.json());
-    const programs = mergeCatalogWithIndicators(programCatalog, indicators);
-
-    assert.equal(programs.length, 40);
-    assert.ok(programs.every(program => Array.isArray(program.indicadores)));
+    const indicators = await indicatorsResponse.json();
+    assert.ok(Array.isArray(indicators));
+    assert.ok(indicators.length > 0);
+    assert.ok(indicators.every(indicator => Number.isInteger(indicator.programaNumero)));
 });

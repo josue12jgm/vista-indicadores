@@ -70,10 +70,11 @@ La URL base se encuentra en `js/config.js`:
 export const INDICATORS_API_BASE_URL = 'https://indicadores-api-pruebas.onrender.com';
 ```
 
-Durante la inicialización, `js/app.js` solicita los indicadores mediante `loadIndicatorsData()`:
+Durante la inicialización, `js/app.js` solicita los programas disponibles y después consulta sus indicadores en paralelo:
 
 ```text
-GET https://indicadores-api-pruebas.onrender.com/api/indicadores
+GET https://indicadores-api-pruebas.onrender.com/api/programas
+GET https://indicadores-api-pruebas.onrender.com/api/programas/{numero}/indicadores
 ```
 
 `js/api.js` controla la petición HTTP y aplica las siguientes reglas:
@@ -81,14 +82,16 @@ GET https://indicadores-api-pruebas.onrender.com/api/indicadores
 - Envía `Accept: application/json`.
 - Cancela la petición si supera 10 segundos.
 - Rechaza respuestas HTTP no exitosas.
-- Comprueba que la respuesta sea un arreglo.
+- Comprueba que la respuesta contenga un arreglo en la propiedad `data`.
 - Valida identificadores, campos obligatorios y valores numéricos.
 - Rechaza indicadores o años históricos repetidos.
+- Convierte el contrato `snake_case` de producción al modelo interno del tablero.
 - Ordena el histórico cronológicamente.
-- Asocia cada indicador con un programa mediante `programaNumero`.
+- Asocia cada indicador con el número de programa consultado.
+- Omite de los selectores los programas cuya consulta no devuelve indicadores.
 - Recalcula los avances y el semáforo antes de entregar los datos a las vistas.
 
-La estructura de Ejes Rectores, Ejes Generales y los 40 programas no proviene de la API. Se define en `js/catalog.js`, lo que permite conservar la navegación aunque falle la consulta externa.
+La estructura visible de los 5 Ejes Rectores, 13 Ejes Generales y 40 programas proviene de `js/catalog.js`. La API únicamente determina qué programas tienen indicadores y completa sus datos dinámicos.
 
 El flujo de carga es:
 
@@ -98,16 +101,16 @@ js/config.js
 js/app.js
     -> inicialización y manejo de estado
 js/api.js
-    -> fetch, validación y normalización
+    -> programas, indicadores por programa, validación y normalización
+js/catalog.js
+    -> estructura institucional completa y asociación por número de programa
 js/utils/indicatorMetrics.js
     -> avances y semáforo
-js/catalog.js
-    -> asociación por programaNumero
 Vistas
     -> presentación de resultados
 ```
 
-Si la API no está disponible, el catálogo continúa navegable y la interfaz muestra un aviso indicando que los indicadores no pudieron cargarse.
+Si la API no está disponible, la estructura completa continúa navegable y la interfaz muestra un aviso indicando que los indicadores no pudieron cargarse.
 
 ### API local demostrativa
 
@@ -311,8 +314,8 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 | --- | --- |
 | `js/config.js` | Define la URL base de la API externa. |
 | `js/app.js` | Inicializa la aplicación, carga los datos y coordina estado y vistas. |
-| `js/api.js` | Ejecuta la petición, valida el contrato y normaliza la respuesta. |
-| `js/catalog.js` | Define la jerarquía institucional y los 40 programas. |
+| `js/api.js` | Consulta programas e indicadores, valida el contrato y normaliza las respuestas. |
+| `js/catalog.js` | Define la jerarquía institucional completa utilizada por la interfaz y la API local demostrativa. |
 | `js/utils/indicatorMetrics.js` | Calcula avances, valores efectivos y semáforo. |
 | `js/components/annualChart.js` | Configura la comparación anual con barras horizontales de Chart.js. |
 | `js/views/indicators.js` | Presenta la tabla, los KPI y las gráficas de indicadores. |
@@ -351,7 +354,8 @@ La descripción detallada de la arquitectura y del resto de los archivos se encu
 ## Consideraciones para despliegue
 
 - La API externa debe permitir solicitudes CORS desde el dominio donde se publique SIRA.
+- Las URLs de `ficha_reporte` deben ser públicas y permitir la descarga de archivos PDF o XLSX.
 - La configuración actual no envía tokens ni encabezados de autenticación.
 - La URL de la API está escrita directamente en `js/config.js`.
 - El puerto del servidor puede configurarse mediante la variable de entorno `PORT`; el valor predeterminado es `3210`.
-- Si se cambia el catálogo institucional, cada `programaNumero` recibido desde la API debe seguir correspondiendo a un programa existente.
+- La API debe exponer `GET /api/programas` y `GET /api/programas/{numero}/indicadores` con respuestas envueltas en `data`.

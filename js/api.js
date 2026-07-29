@@ -1,36 +1,10 @@
 import { applyIndicatorMetrics } from './utils/indicatorMetrics.js';
 
-const INDICATOR_NUMBER_FIELDS = [
-    'lineaBase',
-    'baseAnual',
-    'metaAnual',
-    'resultadoAnual',
-    'meta2027',
-    'avanceProgramado',
-    'avanceMeta'
-];
-
-const HISTORY_NUMBER_FIELDS = [
-    'programado',
-    'resultado',
-    'valorAnterior',
-    'valorProgramado',
-    'valorResultado'
-];
-
 function requiredString(value, field) {
     if (typeof value !== 'string' || !value.trim()) {
         throw new TypeError(`El campo ${field} no es válido`);
     }
-    return value;
-}
-
-function nullableNumber(value, field) {
-    if (value === null || value === undefined || value === '') return null;
-
-    const number = Number(value);
-    if (!Number.isFinite(number)) throw new TypeError(`El campo ${field} no es numérico`);
-    return number;
+    return value.trim();
 }
 
 function nullableString(value, field) {
@@ -41,104 +15,142 @@ function nullableString(value, field) {
     return value.trim();
 }
 
-function normalizeHistory(history, indicatorId) {
-    if (history === null || history === undefined) return [];
-    if (!Array.isArray(history)) throw new TypeError(`El histórico de ${indicatorId} no es válido`);
+function nullableNumber(value, field) {
+    if (value === null || value === undefined || value === '') return null;
 
-    const years = new Set();
-    return history.map((point, index) => {
-        if (!point || typeof point !== 'object' || Array.isArray(point)) {
-            throw new TypeError(`El histórico de ${indicatorId} contiene un registro inválido`);
-        }
-
-        const year = Number(point.anio);
-        if (!Number.isInteger(year) || year < 1900 || year > 2100) {
-            throw new RangeError(`El año del histórico de ${indicatorId} no es válido`);
-        }
-        if (years.has(year)) throw new RangeError(`El histórico de ${indicatorId} repite el año ${year}`);
-        years.add(year);
-
-        const normalized = { ...point, anio: year };
-        for (const field of HISTORY_NUMBER_FIELDS) {
-            if (field in point) normalized[field] = nullableNumber(point[field], `historico[${index}].${field}`);
-        }
-        return normalized;
-    }).sort((a, b) => a.anio - b.anio);
+    const number = Number(value);
+    if (!Number.isFinite(number)) throw new TypeError(`El campo ${field} no es numérico`);
+    return number;
 }
 
-function normalizeIndicator(indicator) {
+function responseList(payload, resource) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !Array.isArray(payload.data)) {
+        throw new TypeError(`La API no devolvió una lista de ${resource}`);
+    }
+    return payload.data;
+}
+
+function normalizeYear(value, field) {
+    const year = Number(value);
+    if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+        throw new RangeError(`El campo ${field} no es un año válido`);
+    }
+    return year;
+}
+
+function normalizeReportPoint(point, indicatorId, index, type = null) {
+    if (!point || typeof point !== 'object' || Array.isArray(point)) {
+        throw new TypeError(`Los resultados del indicador ${indicatorId} contienen un registro inválido`);
+    }
+
+    const field = type === 'base' ? 'linea_base' : `resultados[${index}]`;
+    return {
+        anio: normalizeYear(point.anio, `indicador ${indicatorId}.${field}.anio`),
+        programado: nullableNumber(
+            point.valor_programado,
+            `indicador ${indicatorId}.${field}.valor_programado`
+        ),
+        resultado: nullableNumber(
+            point.valor_reportado,
+            `indicador ${indicatorId}.${field}.valor_reportado`
+        ),
+        fechaReporte: nullableString(
+            point.fecha_reporte,
+            `indicador ${indicatorId}.${field}.fecha_reporte`
+        ),
+        ...(type ? { tipo: type } : {})
+    };
+}
+
+function normalizeDependency(dependency, indicatorId) {
+    if (dependency === null || dependency === undefined) return null;
+    if (typeof dependency !== 'object' || Array.isArray(dependency)) {
+        throw new TypeError(`La dependencia del indicador ${indicatorId} no es válida`);
+    }
+
+    return {
+        nombre: requiredString(dependency.nombre, `indicador ${indicatorId}.dependencia.nombre`),
+        siglas: nullableString(dependency.siglas, `indicador ${indicatorId}.dependencia.siglas`)
+    };
+}
+
+function normalizeMeasure(measure, indicatorId) {
+    if (!measure || typeof measure !== 'object' || Array.isArray(measure)) {
+        throw new TypeError(`La medida del indicador ${indicatorId} no es válida`);
+    }
+
+    return {
+        unidad: requiredString(measure.unidad, `indicador ${indicatorId}.medida.unidad`),
+        siglas: nullableString(measure.siglas, `indicador ${indicatorId}.medida.siglas`)
+    };
+}
+
+function normalizeSense(value, indicatorId) {
+    const sense = requiredString(value, `indicador ${indicatorId}.tendencia_esperada`);
+    if (!['Ascendente', 'Descendente', 'Constante'].includes(sense)) {
+        throw new TypeError(`La tendencia del indicador ${indicatorId} no es válida`);
+    }
+    return sense;
+}
+
+function normalizeIndicator(indicator, programNumber) {
     if (!indicator || typeof indicator !== 'object' || Array.isArray(indicator)) {
         throw new TypeError('La API devolvió un indicador inválido');
     }
 
-    const id = requiredString(indicator.id, 'indicador.id');
-    if ('FichaTecnica' in indicator && typeof indicator.FichaTecnica !== 'boolean') {
-        throw new TypeError(`El campo indicador ${id}.FichaTecnica no es válido`);
+    const rawId = indicator.id;
+    if ((typeof rawId !== 'number' && typeof rawId !== 'string') || String(rawId).trim() === '') {
+        throw new TypeError('El campo indicador.id no es válido');
     }
-    const fichaUrl = nullableString(indicator.fichaUrl, `indicador ${id}.fichaUrl`);
-    const normalized = {
-        ...indicator,
-        id,
-        nombre: requiredString(indicator.nombre, `indicador ${id}.nombre`),
-        fichaTecnica: indicator.FichaTecnica === true && fichaUrl !== null,
-        fichaUrl,
-        historico: normalizeHistory(indicator.historico, id)
-    };
-    delete normalized.avance;
-    delete normalized.FichaTecnica;
+    const id = String(rawId).trim();
+    const measure = normalizeMeasure(indicator.medida, id);
+    const baseline = indicator.linea_base === null || indicator.linea_base === undefined
+        ? null
+        : normalizeReportPoint(indicator.linea_base, id, 0, 'base');
 
-    for (const field of INDICATOR_NUMBER_FIELDS) {
-        normalized[field] = nullableNumber(indicator[field], `indicador ${id}.${field}`);
+    if (!Array.isArray(indicator.resultados)) {
+        throw new TypeError(`Los resultados del indicador ${id} no son válidos`);
     }
+
+    const results = indicator.resultados.map((point, index) => (
+        normalizeReportPoint(point, id, index)
+    ));
+    const history = baseline ? [baseline, ...results] : results;
+    const years = new Set();
+    for (const point of history) {
+        if (years.has(point.anio)) {
+            throw new RangeError(`El histórico del indicador ${id} repite el año ${point.anio}`);
+        }
+        years.add(point.anio);
+    }
+    history.sort((a, b) => a.anio - b.anio);
+
+    const fichaUrl = nullableString(indicator.ficha_reporte, `indicador ${id}.ficha_reporte`);
+    const target2027 = results.find(point => point.anio === 2027)?.programado ?? null;
+    const normalized = {
+        id,
+        programaNumero: programNumber,
+        nombre: requiredString(indicator.nombre, `indicador ${id}.nombre`),
+        descripcion: nullableString(indicator.descripcion, `indicador ${id}.descripcion`),
+        sentido: normalizeSense(indicator.tendencia_esperada, id),
+        formula: nullableString(indicator.formula, `indicador ${id}.formula`),
+        unidad: measure.unidad,
+        siglas: measure.siglas,
+        dependencia: normalizeDependency(indicator.dependencia, id),
+        lineaBase: baseline?.resultado ?? null,
+        lineaBaseAnio: baseline?.anio ?? null,
+        meta2027: target2027,
+        fichaTecnica: fichaUrl !== null,
+        fichaUrl,
+        historico: history
+    };
+
     return applyIndicatorMetrics(normalized);
 }
 
-export function normalizeIndicatorsData(data) {
-    if (!Array.isArray(data)) throw new TypeError('La API no devolvió una lista de indicadores');
-
-    const indicatorIds = new Set();
-
-    return data.map(indicator => {
-        const normalized = normalizeIndicator(indicator);
-        const programNumber = Number(indicator.programaNumero);
-
-        if (!Number.isInteger(programNumber) || programNumber <= 0) {
-            throw new TypeError(`El programa del indicador ${normalized.id} no es válido`);
-        }
-        if (indicatorIds.has(normalized.id)) {
-            throw new TypeError(`El indicador ${normalized.id} está repetido`);
-        }
-        indicatorIds.add(normalized.id);
-
-        return {
-            ...normalized,
-            programaNumero: programNumber
-        };
-    });
-}
-
-export function mergeCatalogWithIndicators(catalog, indicators) {
-    const indicatorsByProgram = new Map(catalog.map(program => [program.numero, []]));
-
-    for (const indicator of indicators) {
-        const programIndicators = indicatorsByProgram.get(indicator.programaNumero);
-        if (!programIndicators) {
-            throw new RangeError(`El programa ${indicator.programaNumero} del indicador ${indicator.id} no existe en el catálogo`);
-        }
-        programIndicators.push(indicator);
-    }
-
-    return catalog.map(program => ({
-        ...program,
-        indicadores: indicatorsByProgram.get(program.numero)
-    }));
-}
-
-export function normalizeProgramsData(data) {
-    if (!Array.isArray(data)) throw new TypeError('La API no devolvió una lista de programas');
-
+export function normalizeProgramsData(payload) {
+    const data = responseList(payload, 'programas');
     const programNumbers = new Set();
-    const indicatorIds = new Set();
 
     return data.map(program => {
         if (!program || typeof program !== 'object' || Array.isArray(program)) {
@@ -146,79 +158,124 @@ export function normalizeProgramsData(data) {
         }
 
         const number = Number(program.numero);
+        const indicatorCount = Number(program.numero_indicadores);
         if (!Number.isInteger(number) || number <= 0 || programNumbers.has(number)) {
             throw new TypeError(`El número de programa ${program.numero} no es válido o está repetido`);
         }
-        if (!Array.isArray(program.indicadores)) {
-            throw new TypeError(`Los indicadores del programa ${number} no son válidos`);
+        if (!Number.isInteger(indicatorCount) || indicatorCount < 0) {
+            throw new TypeError(`El número de indicadores del programa ${number} no es válido`);
         }
         programNumbers.add(number);
 
-        const indicators = program.indicadores.map(normalizeIndicator);
-        for (const indicator of indicators) {
-            if (indicatorIds.has(indicator.id)) throw new TypeError(`El indicador ${indicator.id} está repetido`);
-            indicatorIds.add(indicator.id);
-        }
-
         return {
-            ...program,
             numero: number,
             nombre: requiredString(program.nombre, `programa ${number}.nombre`),
-            ejeRector: requiredString(program.ejeRector, `programa ${number}.ejeRector`),
-            ejeGeneral: requiredString(program.ejeGeneral, `programa ${number}.ejeGeneral`),
-            indicadores: indicators
+            ejeRector: requiredString(program.eje_rector, `programa ${number}.eje_rector`),
+            ejeGeneral: requiredString(program.eje_general, `programa ${number}.eje_general`),
+            numeroIndicadores: indicatorCount,
+            indicadores: []
         };
     });
 }
 
-export async function loadProgramsData({ baseUrl = '', timeoutMs = 10000 } = {}) {
+export function normalizeIndicatorsData(payload, programNumber) {
+    const number = Number(programNumber);
+    if (!Number.isInteger(number) || number <= 0) {
+        throw new TypeError('El número de programa no es válido');
+    }
+
+    const indicatorIds = new Set();
+    return responseList(payload, 'indicadores').map(indicator => {
+        const normalized = normalizeIndicator(indicator, number);
+        if (indicatorIds.has(normalized.id)) {
+            throw new TypeError(`El indicador ${normalized.id} está repetido`);
+        }
+        indicatorIds.add(normalized.id);
+        return normalized;
+    });
+}
+
+export function mergeCatalogWithPrograms(catalog, apiPrograms) {
+    if (!Array.isArray(catalog) || !Array.isArray(apiPrograms)) {
+        throw new TypeError('El catálogo o los programas de la API no son válidos');
+    }
+
+    const catalogNumbers = new Set(catalog.map(program => program.numero));
+    const apiProgramsByNumber = new Map();
+
+    for (const program of apiPrograms) {
+        if (!catalogNumbers.has(program.numero)) {
+            throw new RangeError(`El programa ${program.numero} de la API no existe en el catálogo`);
+        }
+        if (apiProgramsByNumber.has(program.numero)) {
+            throw new TypeError(`El programa ${program.numero} está repetido`);
+        }
+        apiProgramsByNumber.set(program.numero, program);
+    }
+
+    return catalog.map(program => {
+        const apiProgram = apiProgramsByNumber.get(program.numero);
+        return {
+            ...program,
+            numeroIndicadores: apiProgram?.numeroIndicadores ?? 0,
+            indicadores: [...(apiProgram?.indicadores || [])]
+        };
+    });
+}
+
+async function fetchJson(url, { timeoutMs, resource }) {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
-    const normalizedBaseUrl = baseUrl.replace(/\/$/, '');
+    const timeout = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-        const response = await fetch(`${normalizedBaseUrl}/api/programas`, {
+        const response = await fetch(url, {
             headers: { Accept: 'application/json' },
             signal: controller.signal
         });
-
         if (!response.ok) {
-            throw new Error(`No se pudieron cargar los indicadores (${response.status})`);
+            throw new Error(`No se pudieron cargar los ${resource} (${response.status})`);
         }
-
-        return normalizeProgramsData(await response.json());
+        return await response.json();
     } catch (error) {
         if (error.name === 'AbortError') {
-            throw new Error('La API tardó demasiado en responder');
+            throw new Error(`La consulta de ${resource} tardó demasiado en responder`);
         }
         throw error;
     } finally {
-        window.clearTimeout(timeout);
+        globalThis.clearTimeout(timeout);
     }
 }
 
-export async function loadIndicatorsData({ baseUrl = '', timeoutMs = 10000 } = {}) {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
-    const normalizedBaseUrl = baseUrl.replace(/\/$/, '');
+export async function loadProgramsData({ baseUrl = '', timeoutMs = 10000 } = {}) {
+    const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+    const payload = await fetchJson(`${normalizedBaseUrl}/api/programas`, {
+        timeoutMs,
+        resource: 'programas'
+    });
+    return normalizeProgramsData(payload);
+}
 
-    try {
-        const response = await fetch(`${normalizedBaseUrl}/api/indicadores`, {
-            headers: { Accept: 'application/json' },
-            signal: controller.signal
-        });
-
-        if (!response.ok) {
-            throw new Error(`No se pudieron cargar los indicadores (${response.status})`);
-        }
-
-        return normalizeIndicatorsData(await response.json());
-    } catch (error) {
-        if (error.name === 'AbortError') {
-            throw new Error('La API tardó demasiado en responder');
-        }
-        throw error;
-    } finally {
-        window.clearTimeout(timeout);
+export async function loadIndicatorsData({ programNumber, baseUrl = '', timeoutMs = 10000 } = {}) {
+    const number = Number(programNumber);
+    if (!Number.isInteger(number) || number <= 0) {
+        throw new TypeError('El número de programa no es válido');
     }
+
+    const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+    const payload = await fetchJson(`${normalizedBaseUrl}/api/programas/${number}/indicadores`, {
+        timeoutMs,
+        resource: `indicadores del programa ${number}`
+    });
+    return normalizeIndicatorsData(payload, number);
+}
+
+export async function loadProgramsWithIndicators(options = {}) {
+    const programs = await loadProgramsData(options);
+    const availablePrograms = programs.filter(program => program.numeroIndicadores > 0);
+    const programsWithIndicators = await Promise.all(availablePrograms.map(async program => ({
+        ...program,
+        indicadores: await loadIndicatorsData({ ...options, programNumber: program.numero })
+    })));
+
+    return programsWithIndicators.filter(program => program.indicadores.length > 0);
 }

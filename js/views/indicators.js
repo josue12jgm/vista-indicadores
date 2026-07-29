@@ -43,6 +43,14 @@ function formatIndicatorValue(value, indicator) {
         : `${formattedValue} ${acronym}`;
 }
 
+function formatDependency(dependency) {
+    const name = typeof dependency?.nombre === 'string' ? dependency.nombre.trim() : '';
+    const acronym = typeof dependency?.siglas === 'string' ? dependency.siglas.trim() : '';
+
+    if (!name) return 'No especificada';
+    return acronym ? `${name} (${acronym})` : name;
+}
+
 function renderKpi(label, value, color = '', extraClass = '') {
     const style = color ? ` style="color:${color}"` : '';
     const containerStyle = color && extraClass ? ` style="color:${color}"` : '';
@@ -227,6 +235,7 @@ function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
                             ${renderField('Línea base', formatIndicatorValue(indicator.lineaBase, indicator))}
                             ${renderField('Meta 2027', formatIndicatorValue(indicator.meta2027, indicator))}
                             ${renderField('Fórmula', indicator.formula, false, 'mono')}
+                            ${renderField('Dependencia responsable', formatDependency(indicator.dependencia))}
                             <div class="ficha-download-field">
                                 <button type="button" class="btn-download-ficha" data-action="download-ficha" data-id="${escapeHtml(indicator.id)}">
                                     <span class="material-symbols-outlined" aria-hidden="true">download</span>
