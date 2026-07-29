@@ -1057,6 +1057,11 @@ tbody td {
     border-radius: var(--r-full)
 }
 
+.target-progress .inline-progress {
+    background: var(--border);
+    background: color-mix(in srgb, var(--status-color) 22%, white)
+}
+
 .inline-progress span {
     display: block;
     height: 100%;
