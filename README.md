@@ -128,6 +128,19 @@ GET /api/programas/:numero/indicadores
 
 La interfaz principal no consume actualmente estas rutas porque `js/config.js` apunta de forma explícita a la API externa.
 
+## Navegación persistente
+
+La sección y el contenido visible se reflejan en parámetros de la URL:
+
+```text
+/
+?seccion=programas&rector=Ejes+Transversales&general=Igualdad+e+Inclusión
+?seccion=indicadores&programa=38&indicador=4
+?seccion=reportes&programa=38
+```
+
+Al recargar, la aplicación restaura la sección, el programa, el Eje General abierto y el indicador expandido. Los parámetros se validan contra el catálogo y los datos cargados; las referencias inexistentes se descartan sin impedir el resto de la navegación. Atrás y Adelante leen la URL como fuente de verdad.
+
 ## Metodología de cálculo
 
 > **Estatus metodológico:** las fórmulas descritas a continuación corresponden exactamente a la implementación técnica vigente en `js/utils/indicatorMetrics.js`. Están pendientes de validación metodológica institucional y no deben interpretarse como una metodología oficial aprobada hasta completar dicha validación.
@@ -316,6 +329,7 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 | `js/app.js` | Inicializa la aplicación, carga los datos y coordina estado y vistas. |
 | `js/api.js` | Consulta programas e indicadores, valida el contrato y normaliza las respuestas. |
 | `js/catalog.js` | Define la jerarquía institucional completa utilizada por la interfaz y la API local demostrativa. |
+| `js/state.js` | Administra el estado y convierte la navegación entre rutas internas y parámetros de URL. |
 | `js/utils/indicatorMetrics.js` | Calcula avances, valores efectivos y semáforo. |
 | `js/components/annualChart.js` | Configura la comparación anual con barras horizontales de Chart.js. |
 | `js/views/indicators.js` | Presenta la tabla, los KPI y las gráficas de indicadores. |

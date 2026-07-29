@@ -12,9 +12,12 @@ import {
     activateSection,
     createAppState,
     programDirectoryPrograms,
+    reconcileRoute,
     restoreRoute,
+    routeFromSearch,
     revealProgramInSidebar,
     routeSnapshot,
+    routeUrl,
     showAllProgramGenerals as showAllProgramGeneralsState,
     toggleProgramRector as toggleProgramRectorState
 } from './state.js';
@@ -97,6 +100,9 @@ async function init() {
     programsData = mergeCatalogWithPrograms(programCatalog, []);
     themeByRector = createThemeByRector(programsData);
     state = createAppState(programsData);
+    restoreRoute(state, routeFromSearch(window.location.search));
+    reconcileRoute(state, programsData);
+    revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
 
     ui.sidebarToggle.addEventListener('click', () => setSidebarOpen(true));
     document.addEventListener('click', onActionClick);
@@ -113,12 +119,16 @@ async function init() {
         themeByRector = createThemeByRector(programsData);
         state.filteredPrograms = [...programsData];
         indicatorLoadStatus = 'loaded';
+        reconcileRoute(state, programsData, { validateIndicator: true });
+        revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
     } catch (error) {
         indicatorLoadStatus = 'error';
         indicatorLoadMessage = error.message || 'Verifica que el servidor de indicadores esté disponible.';
     }
 
     renderAll(false);
+    syncBrowserHistory(true);
+    revealRestoredContent();
 }
 
 function onActionClick(event) {
@@ -225,16 +235,37 @@ function syncBrowserHistory(replace = false) {
     if (!window.history?.pushState) return;
 
     const method = replace ? 'replaceState' : 'pushState';
-    window.history[method]({ appRoute: routeSnapshot(state) }, '', window.location.href);
+    const route = routeSnapshot(state);
+    window.history[method]({ appRoute: route }, '', routeUrl(window.location.href, route));
 }
 
-function onBrowserHistoryChange(event) {
-    const route = event.state?.appRoute || {};
-
-    restoreRoute(state, route);
+function onBrowserHistoryChange() {
+    restoreRoute(state, routeFromSearch(window.location.search));
+    reconcileRoute(state, programsData, { validateIndicator: indicatorLoadStatus === 'loaded' });
     revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
 
     renderAll(false);
+    syncBrowserHistory(true);
+    revealRestoredContent();
+}
+
+function revealRestoredContent() {
+    window.requestAnimationFrame(() => {
+        if (state.activeSection === 'indicadores' && state.expandedIndicatorId) {
+            document.getElementById(`ficha-${state.expandedIndicatorId}`)?.scrollIntoView({
+                behavior: 'auto',
+                block: 'start'
+            });
+            return;
+        }
+
+        if (state.activeSection === 'programas' && state.selectedGeneral) {
+            document.querySelector('.inline-program-panel')?.scrollIntoView({
+                behavior: 'auto',
+                block: 'nearest'
+            });
+        }
+    });
 }
 
 function commitNavigation(animate = true) {

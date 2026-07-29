@@ -4,8 +4,11 @@ import {
     activateSection,
     createAppState,
     programDirectoryPrograms,
+    reconcileRoute,
     restoreRoute,
+    routeFromSearch,
     routeSnapshot,
+    routeUrl,
     showAllProgramGenerals,
     toggleProgramRector
 } from '../js/state.js';
@@ -133,4 +136,110 @@ test('mantiene un solo Eje Rector desplegado y permite cerrarlo', () => {
     assert.equal(toggleProgramRector(state, 'Eje Rector 2'), null);
     assert.equal(state.expandedProgramRector, null);
     assert.equal(state.selectedRector, null);
+});
+
+test('serializa y restaura un indicador expandido desde la URL', () => {
+    const programs = [{
+        numero: 38,
+        ejeRector: 'Ejes Transversales',
+        ejeGeneral: 'Igualdad e Inclusión',
+        indicadores: [{ id: '4' }]
+    }];
+    const state = createAppState(programs);
+    restoreRoute(state, routeFromSearch('?seccion=indicadores&programa=38&indicador=4'));
+    reconcileRoute(state, programs, { validateIndicator: true });
+
+    assert.equal(state.activeSection, 'indicadores');
+    assert.equal(state.selectedProgramId, 38);
+    assert.equal(state.selectedRector, 'Ejes Transversales');
+    assert.equal(state.selectedGeneral, 'Igualdad e Inclusión');
+    assert.equal(state.expandedIndicatorId, '4');
+
+    const url = new URL(routeUrl(
+        'https://example.test/tablero?origen=prueba',
+        routeSnapshot(state)
+    ));
+    assert.equal(url.pathname, '/tablero');
+    assert.equal(url.searchParams.get('origen'), 'prueba');
+    assert.equal(url.searchParams.get('seccion'), 'indicadores');
+    assert.equal(url.searchParams.get('programa'), '38');
+    assert.equal(url.searchParams.get('indicador'), '4');
+});
+
+test('restaura Reportes con programa y elimina parámetros ajenos a la sección', () => {
+    const route = {
+        activeSection: 'reportes',
+        selectedProgramId: 38,
+        selectedRector: 'Ejes Transversales',
+        selectedGeneral: 'Igualdad e Inclusión',
+        expandedIndicatorId: '4'
+    };
+    const url = new URL(routeUrl(
+        'https://example.test/?seccion=indicadores&indicador=4&rector=Anterior',
+        route
+    ));
+
+    assert.equal(url.searchParams.get('seccion'), 'reportes');
+    assert.equal(url.searchParams.get('programa'), '38');
+    assert.equal(url.searchParams.has('indicador'), false);
+    assert.equal(url.searchParams.has('rector'), false);
+    assert.equal(url.searchParams.has('general'), false);
+});
+
+test('genera una URL limpia para Inicio y conserva parámetros externos', () => {
+    const route = {
+        activeSection: 'inicio',
+        selectedProgramId: 38,
+        selectedRector: 'Ejes Transversales',
+        selectedGeneral: 'Igualdad e Inclusión',
+        expandedIndicatorId: '4'
+    };
+    const cleanUrl = new URL(routeUrl(
+        'https://example.test/?seccion=indicadores&programa=38&indicador=4',
+        route
+    ));
+    const urlWithExternalParam = new URL(routeUrl(
+        'https://example.test/?origen=campana&seccion=reportes&programa=38',
+        route
+    ));
+
+    assert.equal(cleanUrl.href, 'https://example.test/');
+    assert.equal(urlWithExternalParam.search, '?origen=campana');
+});
+
+test('conserva un Eje General abierto con nombres acentuados', () => {
+    const route = {
+        activeSection: 'programas',
+        selectedProgramId: null,
+        selectedRector: 'Disminuir la Pobreza y Desigualdad',
+        selectedGeneral: 'Educación',
+        expandedIndicatorId: null
+    };
+    const url = new URL(routeUrl('https://example.test/', route));
+    const restoredRoute = routeFromSearch(url.search);
+
+    assert.equal(restoredRoute.activeSection, 'programas');
+    assert.equal(restoredRoute.selectedRector, 'Disminuir la Pobreza y Desigualdad');
+    assert.equal(restoredRoute.selectedGeneral, 'Educación');
+    assert.equal(restoredRoute.viewLevel, 'programas');
+});
+
+test('descarta programas e indicadores inexistentes al reconciliar una ruta', () => {
+    const programs = [{
+        numero: 38,
+        ejeRector: 'Ejes Transversales',
+        ejeGeneral: 'Igualdad e Inclusión',
+        indicadores: [{ id: '4' }]
+    }];
+    const state = createAppState(programs);
+    restoreRoute(state, routeFromSearch('?seccion=indicadores&programa=38&indicador=999'));
+    reconcileRoute(state, programs, { validateIndicator: true });
+
+    assert.equal(state.selectedProgramId, 38);
+    assert.equal(state.expandedIndicatorId, null);
+
+    restoreRoute(state, routeFromSearch('?seccion=reportes&programa=999'));
+    reconcileRoute(state, programs, { validateIndicator: true });
+    assert.equal(state.activeSection, 'reportes');
+    assert.equal(state.selectedProgramId, null);
 });

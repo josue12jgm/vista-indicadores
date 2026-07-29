@@ -109,6 +109,57 @@ export function routeSnapshot(state) {
     };
 }
 
+export function routeFromSearch(search = '') {
+    const params = new URLSearchParams(search);
+    const activeSection = params.get('seccion') || 'inicio';
+    const selectedRector = params.get('rector');
+    const selectedGeneral = params.get('general');
+
+    return {
+        activeSection,
+        viewLevel: activeSection === 'programas'
+            ? (selectedGeneral ? 'programas' : 'generales')
+            : (activeSection === 'inicio' ? 'rectores' : 'indicadores'),
+        selectedRector,
+        selectedGeneral,
+        selectedProgramId: params.get('programa'),
+        expandedProgramRector: selectedRector,
+        expandedIndicatorId: activeSection === 'indicadores' ? params.get('indicador') : null
+    };
+}
+
+export function routeUrl(currentHref, route) {
+    const url = new URL(currentHref);
+    const params = url.searchParams;
+    const section = ['inicio', 'programas', 'indicadores', 'reportes'].includes(route.activeSection)
+        ? route.activeSection
+        : 'inicio';
+
+    for (const name of ['seccion', 'programa', 'indicador', 'rector', 'general']) {
+        params.delete(name);
+    }
+    if (section !== 'inicio') params.set('seccion', section);
+
+    if (section === 'programas') {
+        if (route.selectedRector) params.set('rector', route.selectedRector);
+        if (route.selectedRector && route.selectedGeneral) params.set('general', route.selectedGeneral);
+        if (route.selectedProgramId !== null && route.selectedProgramId !== undefined) {
+            params.set('programa', String(route.selectedProgramId));
+        }
+    }
+
+    if (section === 'indicadores' || section === 'reportes') {
+        if (route.selectedProgramId !== null && route.selectedProgramId !== undefined) {
+            params.set('programa', String(route.selectedProgramId));
+        }
+        if (section === 'indicadores' && route.expandedIndicatorId) {
+            params.set('indicador', route.expandedIndicatorId);
+        }
+    }
+
+    return url.href;
+}
+
 export function restoreRoute(state, route) {
     state.activeSection = ['inicio', 'programas', 'indicadores', 'reportes'].includes(route.activeSection)
         ? route.activeSection
@@ -126,6 +177,55 @@ export function restoreRoute(state, route) {
         ? route.expandedProgramRector
         : null;
     state.expandedIndicatorId = route.expandedIndicatorId || null;
+}
+
+export function reconcileRoute(state, programs, { validateIndicator = false } = {}) {
+    const availablePrograms = Array.isArray(programs) ? programs : [];
+    const selectedProgram = availablePrograms.find(program => program.numero === state.selectedProgramId) || null;
+
+    if (state.selectedProgramId !== null && !selectedProgram) state.selectedProgramId = null;
+
+    if (state.activeSection === 'inicio') {
+        state.viewLevel = 'rectores';
+        state.selectedRector = null;
+        state.selectedGeneral = null;
+        state.expandedProgramRector = null;
+        state.expandedIndicatorId = null;
+        return;
+    }
+
+    if (state.activeSection === 'indicadores' || state.activeSection === 'reportes') {
+        state.viewLevel = 'indicadores';
+        state.selectedRector = selectedProgram?.ejeRector ?? null;
+        state.selectedGeneral = selectedProgram?.ejeGeneral ?? null;
+        state.expandedProgramRector = null;
+
+        if (state.activeSection !== 'indicadores' || !selectedProgram) {
+            state.expandedIndicatorId = null;
+        } else if (
+            validateIndicator
+            && state.expandedIndicatorId
+            && !selectedProgram.indicadores?.some(indicator => indicator.id === state.expandedIndicatorId)
+        ) {
+            state.expandedIndicatorId = null;
+        }
+        return;
+    }
+
+    const rectorPrograms = availablePrograms.filter(program => program.ejeRector === state.selectedRector);
+    if (!rectorPrograms.length) {
+        state.selectedRector = null;
+        state.selectedGeneral = null;
+    } else if (
+        state.selectedGeneral
+        && !rectorPrograms.some(program => program.ejeGeneral === state.selectedGeneral)
+    ) {
+        state.selectedGeneral = null;
+    }
+
+    state.expandedProgramRector = state.selectedRector;
+    state.viewLevel = state.selectedGeneral ? 'programas' : 'generales';
+    state.expandedIndicatorId = null;
 }
 
 export function revealProgramInSidebar(state, program) {

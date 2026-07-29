@@ -196,18 +196,27 @@ Inicio
                     └── Histórico
 ```
 
-El historial del navegador se sincroniza mediante `pushState`, `replaceState` y el evento `popstate`. Esto permite usar Atrás y Adelante sin perder el nivel jerárquico seleccionado.
+El historial del navegador se sincroniza mediante `pushState`, `replaceState` y el evento `popstate`. La URL conserva `seccion`, `programa`, `indicador`, `rector` y `general` según el contenido visible. Esto permite recargar, compartir enlaces y usar Atrás o Adelante sin perder la sección, el programa, el Eje General abierto o el indicador expandido.
+
+```text
+?seccion=indicadores&programa=38&indicador=4
+?seccion=reportes&programa=38
+```
+
+Los parámetros se validan primero contra `js/catalog.js` y, después de cargar la API, contra los indicadores disponibles. Un indicador inexistente se elimina de la ruta sin descartar su programa; un programa inexistente conserva la sección y muestra su selector.
 
 ## Flujo de inicialización
 
 1. Express sirve `index.html` desde `http://localhost:3210`.
 2. `index.html` carga `js/app.js` como módulo.
-3. `app.js` crea los 40 programas desde `js/catalog.js`, con arreglos de indicadores vacíos, y renderiza el estado de carga.
-4. `api.js` consulta los programas disponibles con un timeout de 10 segundos.
-5. Los indicadores de cada programa se solicitan en paralelo y se normalizan al modelo interno.
-6. Los programas de la API se combinan por número con el catálogo sin reemplazar sus nombres ni su clasificación.
-7. Los selectores omiten programas sin indicadores, pero la navegación estructural conserva los 40 programas.
-8. Si la API falla, el catálogo continúa navegable y la interfaz comunica que los indicadores no están disponibles.
+3. `app.js` crea los 40 programas desde `js/catalog.js`, con arreglos de indicadores vacíos.
+4. La ruta se restaura desde `window.location.search` y se valida contra el catálogo antes de renderizar el estado de carga.
+5. `api.js` consulta los programas disponibles con un timeout de 10 segundos.
+6. Los indicadores de cada programa se solicitan en paralelo y se normalizan al modelo interno.
+7. Los programas de la API se combinan por número con el catálogo sin reemplazar sus nombres ni su clasificación.
+8. La ruta se reconcilia con los indicadores cargados y se descartan identificadores inexistentes.
+9. Los selectores omiten programas sin indicadores, pero la navegación estructural conserva los 40 programas.
+10. Si la API falla, el catálogo continúa navegable y la interfaz comunica que los indicadores no están disponibles.
 
 La interfaz ya no contiene buscador ni tarjetas de resumen global.
 
