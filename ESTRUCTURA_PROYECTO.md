@@ -171,14 +171,14 @@ La navegación primaria contiene cuatro secciones estables:
 Inicio | Programas | Indicadores | Reportes
 ```
 
-- Inicio presenta los cinco Ejes Rectores; al seleccionar uno, abre su fila dentro de Programas.
-- Programas presenta una fila por Eje Rector y sus 13 Ejes Generales con el mismo degradado temático de Inicio.
+- Inicio presenta los cinco Ejes Rectores; al seleccionar uno, Programas muestra únicamente sus Ejes Generales.
+- Programas presenta los 13 Ejes Generales agrupados por Rector cuando no existe una selección activa.
 - Indicadores permite seleccionar cualquiera de los 40 programas.
 - Reportes genera por programa un ZIP de fichas técnicas y otro ZIP con un CSV histórico por indicador.
 
-Programas muestra los cinco encabezados de Eje Rector cerrados. Cada encabezado incluye una flecha y funciona como acordeón: solo un Rector puede permanecer abierto. Dentro de este, solo un Eje General puede permanecer desplegado; sus tarjetas se colocan en una columna izquierda y sus programas aparecen a la derecha. Al elegir un Rector desde Inicio, Programas abre únicamente esa agrupación. Al seleccionar un programa, la aplicación activa Indicadores y abre su tabla.
+Programas muestra todos los grupos de Ejes Generales o solo el grupo del Rector seleccionado. Dentro del grupo, solo un Eje General puede permanecer desplegado; sus tarjetas se colocan en una columna izquierda y sus programas aparecen a la derecha. Cuando existe un filtro por Rector, la acción "Mostrar todos los Ejes Generales" restablece el directorio completo. Al seleccionar un programa, la aplicación activa Indicadores y abre su tabla.
 
-El programa seleccionado se conserva al cambiar entre las cuatro secciones. Indicadores y Reportes comparten el mismo selector y muestran siempre el mismo valor; Inicio y Programas conservan la selección en segundo plano sin alterar sus vistas iniciales. La opción vacía del selector elimina explícitamente esta selección compartida.
+El programa seleccionado se conserva al cambiar entre las cuatro secciones. Indicadores y Reportes comparten el mismo selector y muestran siempre el mismo valor. Al entrar en Programas, se abre el Eje General correspondiente y se resalta el programa seleccionado; la opción vacía del selector elimina explícitamente esta selección compartida.
 
 ### Recorrido de Inicio
 
@@ -232,9 +232,9 @@ La interfaz ya no contiene buscador ni tarjetas de resumen global.
 
 `filteredPrograms` conserva actualmente una copia completa de los programas cargados. El nombre se mantiene en el estado, aunque ya no existe filtrado por búsqueda.
 
-`activateSection()` cambia la vista primaria sin borrar `selectedProgramId`. Al entrar en Indicadores o Reportes reconstruye `selectedRector` y `selectedGeneral` desde el catálogo; al entrar en Inicio o Programas limpia únicamente ese contexto visual.
+`activateSection()` cambia la vista primaria sin borrar `selectedProgramId`. Al entrar en Indicadores, Reportes o Programas reconstruye `selectedRector` y `selectedGeneral` desde el catálogo; en Programas también abre la agrupación correspondiente. Al entrar en Inicio limpia únicamente ese contexto visual.
 
-`expandedProgramRector` conserva el único Rector abierto en Programas. Un valor `null` representa los cinco encabezados cerrados y la selección se incluye en el historial del navegador.
+`expandedProgramRector` conserva el Rector activo en Programas. Un valor `null` representa el directorio completo y la selección se incluye en el historial del navegador.
 
 Al seleccionar un programa, `revealProgramInSidebar()` cierra las ramas previamente abiertas y expande únicamente su Eje Rector y Eje General. Los programas de la ruta seleccionada permanecen visibles y el programa activo se resalta.
 

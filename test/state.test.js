@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activateSection, createAppState, restoreRoute, routeSnapshot, toggleProgramRector } from '../js/state.js';
+import {
+    activateSection,
+    createAppState,
+    programDirectoryPrograms,
+    restoreRoute,
+    routeSnapshot,
+    showAllProgramGenerals,
+    toggleProgramRector
+} from '../js/state.js';
 
 test('no convierte un programa nulo en el programa cero', () => {
     const state = createAppState([]);
@@ -44,9 +52,10 @@ test('conserva el programa entre pestañas y reconstruye su contexto donde se ne
 
     assert.equal(activateSection(state, 'programas'), true);
     assert.equal(state.selectedProgramId, 38);
-    assert.equal(state.selectedRector, null);
-    assert.equal(state.selectedGeneral, null);
-    assert.equal(state.expandedProgramRector, null);
+    assert.equal(state.selectedRector, 'Ejes Transversales');
+    assert.equal(state.selectedGeneral, 'Igualdad e Inclusión');
+    assert.equal(state.expandedProgramRector, 'Ejes Transversales');
+    assert.equal(state.viewLevel, 'programas');
 
     assert.equal(activateSection(state, 'reportes'), true);
     assert.equal(state.selectedProgramId, 38);
@@ -61,6 +70,53 @@ test('conserva el programa entre pestañas y reconstruye su contexto donde se ne
     assert.equal(state.selectedProgramId, 38);
     assert.equal(state.selectedGeneral, 'Igualdad e Inclusión');
     assert.equal(state.expandedProgramRector, null);
+});
+
+test('filtra el directorio solo por el Eje Rector seleccionado', () => {
+    const programs = [
+        { numero: 1, ejeRector: 'Rector 1', ejeGeneral: 'General 1' },
+        { numero: 2, ejeRector: 'Rector 1', ejeGeneral: 'General 2' },
+        { numero: 3, ejeRector: 'Rector 2', ejeGeneral: 'General 3' }
+    ];
+    const state = createAppState(programs);
+
+    assert.equal(programDirectoryPrograms(state).length, 3);
+
+    state.selectedRector = 'Rector 1';
+    state.selectedGeneral = 'General 1';
+    state.selectedProgramId = 1;
+
+    assert.deepEqual(programDirectoryPrograms(state).map(program => program.numero), [1, 2]);
+});
+
+test('mostrar todos limpia el contexto del directorio y conserva el programa global', () => {
+    const state = createAppState([]);
+    state.activeSection = 'programas';
+    state.viewLevel = 'programas';
+    state.selectedProgramId = 20;
+    state.selectedRector = 'Rector';
+    state.selectedGeneral = 'General';
+    state.expandedProgramRector = 'Rector';
+
+    showAllProgramGenerals(state);
+
+    assert.equal(state.activeSection, 'programas');
+    assert.equal(state.viewLevel, 'generales');
+    assert.equal(state.selectedProgramId, 20);
+    assert.equal(state.selectedRector, null);
+    assert.equal(state.selectedGeneral, null);
+    assert.equal(state.expandedProgramRector, null);
+});
+
+test('un programa inválido no deja el directorio en un estado vacío', () => {
+    const state = createAppState([]);
+    state.selectedProgramId = 999;
+    state.selectedRector = 'Rector inexistente';
+
+    assert.equal(activateSection(state, 'programas'), true);
+    assert.equal(state.selectedProgramId, null);
+    assert.equal(state.selectedRector, null);
+    assert.equal(state.viewLevel, 'generales');
 });
 
 test('mantiene un solo Eje Rector desplegado y permite cerrarlo', () => {

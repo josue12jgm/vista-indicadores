@@ -31,9 +31,12 @@ function renderCardProgress(programs) {
         </span>`;
 }
 
-function renderProgramCard(program, theme, loadStatus) {
+function renderProgramCard(program, theme, loadStatus, selectedProgramId) {
+    const isSelected = program.numero === selectedProgramId;
+
     return `
-        <button type="button" class="card-programa" data-action="select-program" data-id="${escapeHtml(program.numero)}" style="${themeStyle(theme)}">
+        <button type="button" class="card-programa ${isSelected ? 'is-selected' : ''}" data-action="select-program"
+            data-id="${escapeHtml(program.numero)}" style="${themeStyle(theme)}" ${isSelected ? 'aria-current="true"' : ''}>
             <span class="compact-card-top">
                 <span class="prog-number">Programa ${escapeHtml(program.numero)}</span>
                 <span class="prog-name">${escapeHtml(program.nombre)}</span>
@@ -54,7 +57,8 @@ function renderInlineProgramPanel({
     rectorIndex,
     generalIndex,
     theme,
-    loadStatus
+    loadStatus,
+    selectedProgramId
 }) {
     const cardId = `general-card-${rectorIndex}-${generalIndex}`;
     const panelId = `general-programs-${rectorIndex}-${generalIndex}`;
@@ -72,7 +76,7 @@ function renderInlineProgramPanel({
                 </button>
             </header>
             <div class="inline-program-grid">
-                ${programs.map(program => renderProgramCard(program, theme, loadStatus)).join('')}
+                ${programs.map(program => renderProgramCard(program, theme, loadStatus, selectedProgramId)).join('')}
             </div>
         </section>`;
 }
@@ -146,7 +150,8 @@ function renderRectorProgramGroup({
                 rectorIndex,
                 generalIndex: generalGroups.findIndex(([general]) => general === selectedEntry[0]),
                 theme,
-                loadStatus
+                loadStatus,
+                selectedProgramId: state.selectedProgramId
             })
             : ''}
         </section>`;
@@ -161,11 +166,18 @@ export function renderProgramsDirectory({
 }) {
     const rectorGroups = groupBy(programs, program => program.ejeRector);
     const animationClass = animate ? 'fade-in' : '';
+    const directoryHeading = state.selectedRector || 'Explora por Eje General';
 
     return `
-        <div class="section-heading ${animationClass}">
-            <span class="section-kicker">Programas</span>
-            <h2>Explora por Eje General</h2>
+        <div class="section-heading section-heading-with-action ${animationClass}">
+            <div class="section-heading-copy">
+                <span class="section-kicker">Programas</span>
+                <h2 id="programs-directory-heading" tabindex="-1">${escapeHtml(directoryHeading)}</h2>
+            </div>
+            ${state.selectedRector ? `
+                <button type="button" class="directory-reset-button" data-action="show-all-generals">
+                    Mostrar todos los Ejes Generales
+                </button>` : ''}
         </div>
         <div class="general-directory ${animationClass}">
             ${[...rectorGroups].map(([rector, rectorPrograms], index) => (

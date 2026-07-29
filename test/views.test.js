@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderIndicatorsView } from '../js/views/indicators.js';
-import { renderHomeView, renderProgramSelection } from '../js/views/programs.js';
+import { renderHomeView, renderProgramSelection, renderProgramsDirectory } from '../js/views/programs.js';
 import { renderReportsView } from '../js/views/reports.js';
 
 const program = {
@@ -88,4 +88,62 @@ test('las vistas de navegación reciben datos y devuelven marcado autocontenido'
     assert.match(home, /Eje rector/);
     assert.match(selection, /data-action="select-program-picker"/);
     assert.match(selection, /20\. Programa de prueba/);
+});
+
+test('el directorio abre y marca el programa seleccionado dentro de su Eje General', () => {
+    const themeByRector = new Map([
+        ['Rector seleccionado', {
+            bg: '#123456',
+            color: '#123456',
+            light: '#eef4f8',
+            text: '#111'
+        }]
+    ]);
+    const programs = [
+        { ...program, ejeRector: 'Rector seleccionado', ejeGeneral: 'General abierto' },
+        { ...program, numero: 21, nombre: 'Programa hermano', ejeRector: 'Rector seleccionado', ejeGeneral: 'General hermano' }
+    ];
+    const html = renderProgramsDirectory({
+        programs,
+        themeByRector,
+        state: {
+            selectedRector: 'Rector seleccionado',
+            selectedGeneral: 'General abierto',
+            selectedProgramId: 20
+        },
+        loadStatus: 'loaded',
+        animate: false
+    });
+
+    assert.match(html, /data-action="show-all-generals"/);
+    assert.match(html, /Mostrar todos los Ejes Generales/);
+    assert.match(html, /id="programs-directory-heading" tabindex="-1">Rector seleccionado<\/h2>/);
+    assert.match(html, /General abierto/);
+    assert.match(html, /General hermano/);
+    assert.match(html, /data-id="20"[^>]*aria-current="true"/);
+    assert.equal((html.match(/card-programa is-selected/g) || []).length, 1);
+    assert.match(html, /aria-expanded="true"/);
+});
+
+test('el directorio completo omite el botón para mostrar todos', () => {
+    const themeByRector = new Map([
+        ['Rector 1', { bg: '#111', color: '#111', light: '#eee', text: '#111' }],
+        ['Rector 2', { bg: '#222', color: '#222', light: '#eee', text: '#111' }]
+    ]);
+    const programs = [
+        { ...program, ejeRector: 'Rector 1', ejeGeneral: 'General 1' },
+        { ...program, numero: 21, ejeRector: 'Rector 2', ejeGeneral: 'General 2' }
+    ];
+    const html = renderProgramsDirectory({
+        programs,
+        themeByRector,
+        state: { selectedRector: null, selectedGeneral: null, selectedProgramId: 20 },
+        loadStatus: 'loaded',
+        animate: false
+    });
+
+    assert.doesNotMatch(html, /data-action="show-all-generals"/);
+    assert.match(html, /id="programs-directory-heading" tabindex="-1">Explora por Eje General<\/h2>/);
+    assert.equal((html.match(/data-rector-group=/g) || []).length, 2);
+    assert.doesNotMatch(html, /inline-program-panel/);
 });

@@ -25,14 +25,20 @@ export function currentPrograms(state) {
     );
 }
 
+export function programDirectoryPrograms(state) {
+    if (!state.selectedRector) return state.filteredPrograms;
+
+    return state.filteredPrograms.filter(program => program.ejeRector === state.selectedRector);
+}
+
 export function activateSection(state, section) {
     if (!['inicio', 'programas', 'indicadores', 'reportes'].includes(section)) return false;
 
     state.activeSection = section;
-    state.viewLevel = section === 'inicio' ? 'rectores' : section === 'programas' ? 'generales' : 'indicadores';
     state.expandedIndicatorId = null;
 
-    if (section === 'inicio' || section === 'programas') {
+    if (section === 'inicio') {
+        state.viewLevel = 'rectores';
         state.selectedRector = null;
         state.selectedGeneral = null;
         state.expandedProgramRector = null;
@@ -40,6 +46,25 @@ export function activateSection(state, section) {
     }
 
     const selectedProgram = state.filteredPrograms.find(program => program.numero === state.selectedProgramId);
+
+    if (section === 'programas') {
+        if (!selectedProgram) {
+            state.viewLevel = 'generales';
+            state.selectedProgramId = null;
+            state.selectedRector = null;
+            state.selectedGeneral = null;
+            state.expandedProgramRector = null;
+            return true;
+        }
+
+        state.viewLevel = 'programas';
+        state.selectedRector = selectedProgram.ejeRector;
+        state.selectedGeneral = selectedProgram.ejeGeneral;
+        state.expandedProgramRector = selectedProgram.ejeRector;
+        return true;
+    }
+
+    state.viewLevel = 'indicadores';
     if (!selectedProgram) {
         state.selectedProgramId = null;
         state.selectedRector = null;
@@ -50,6 +75,15 @@ export function activateSection(state, section) {
     state.selectedRector = selectedProgram.ejeRector;
     state.selectedGeneral = selectedProgram.ejeGeneral;
     return true;
+}
+
+export function showAllProgramGenerals(state) {
+    state.activeSection = 'programas';
+    state.viewLevel = 'generales';
+    state.selectedRector = null;
+    state.selectedGeneral = null;
+    state.expandedProgramRector = null;
+    state.expandedIndicatorId = null;
 }
 
 export function toggleProgramRector(state, rector) {

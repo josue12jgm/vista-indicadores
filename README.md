@@ -1,0 +1,356 @@
+# SIRA - Seguimiento de Indicadores Sectoriales
+
+SIRA es una aplicación web para consultar programas e indicadores derivados del Plan Estatal de Desarrollo 2021-2027. La navegación organiza la información por Eje Rector, Eje General y Programa, y permite consultar avances, históricos, fichas técnicas y paquetes de reportes.
+
+El frontend utiliza HTML, CSS y JavaScript nativo. Express sirve la aplicación y conserva una API REST local demostrativa. En la configuración actual, el navegador consulta directamente una API externa para obtener los indicadores.
+
+## Funcionalidades
+
+- Navegación por Ejes Rectores, Ejes Generales y Programas.
+- Consulta de indicadores por programa.
+- Comparación anual entre meta programada y resultado observado.
+- Seguimiento del avance hacia Meta 2027.
+- Visualización del histórico de cada indicador.
+- Semáforo de cumplimiento anual.
+- Descarga de fichas técnicas e históricos CSV.
+- Generación de paquetes ZIP por programa.
+- Navegación responsive para escritorio y dispositivos móviles.
+
+## Requisitos
+
+- Node.js 20 o superior.
+- npm.
+- Conexión a internet para consultar la API externa y descargar fichas oficiales.
+
+## Instalación y ejecución
+
+Instalar las dependencias:
+
+```bash
+npm install
+```
+
+Iniciar la aplicación:
+
+```bash
+npm start
+```
+
+La aplicación estará disponible en:
+
+```text
+http://localhost:3210
+```
+
+Para ejecutar el servidor en modo de observación:
+
+```bash
+npm run dev
+```
+
+## Pruebas y validación
+
+Ejecutar las pruebas automatizadas:
+
+```bash
+npm test
+```
+
+Validar la sintaxis de los módulos y ejecutar toda la suite:
+
+```bash
+npm run check
+```
+
+## Conexión con la API
+
+La URL base se encuentra en `js/config.js`:
+
+```js
+export const INDICATORS_API_BASE_URL = 'https://indicadores-api-pruebas.onrender.com';
+```
+
+Durante la inicialización, `js/app.js` solicita los indicadores mediante `loadIndicatorsData()`:
+
+```text
+GET https://indicadores-api-pruebas.onrender.com/api/indicadores
+```
+
+`js/api.js` controla la petición HTTP y aplica las siguientes reglas:
+
+- Envía `Accept: application/json`.
+- Cancela la petición si supera 10 segundos.
+- Rechaza respuestas HTTP no exitosas.
+- Comprueba que la respuesta sea un arreglo.
+- Valida identificadores, campos obligatorios y valores numéricos.
+- Rechaza indicadores o años históricos repetidos.
+- Ordena el histórico cronológicamente.
+- Asocia cada indicador con un programa mediante `programaNumero`.
+- Recalcula los avances y el semáforo antes de entregar los datos a las vistas.
+
+La estructura de Ejes Rectores, Ejes Generales y los 40 programas no proviene de la API. Se define en `js/catalog.js`, lo que permite conservar la navegación aunque falle la consulta externa.
+
+El flujo de carga es:
+
+```text
+js/config.js
+    -> URL base
+js/app.js
+    -> inicialización y manejo de estado
+js/api.js
+    -> fetch, validación y normalización
+js/utils/indicatorMetrics.js
+    -> avances y semáforo
+js/catalog.js
+    -> asociación por programaNumero
+Vistas
+    -> presentación de resultados
+```
+
+Si la API no está disponible, el catálogo continúa navegable y la interfaz muestra un aviso indicando que los indicadores no pudieron cargarse.
+
+### API local demostrativa
+
+Express también expone endpoints locales construidos con los datos demostrativos de `js/data.js`:
+
+```text
+GET /api/health
+GET /api/indicadores
+GET /api/indicadores/:id
+GET /api/indicadores/:id/historico
+GET /api/programas
+GET /api/programas/:numero
+GET /api/programas/:numero/indicadores
+```
+
+La interfaz principal no consume actualmente estas rutas porque `js/config.js` apunta de forma explícita a la API externa.
+
+## Metodología de cálculo
+
+> **Estatus metodológico:** las fórmulas descritas a continuación corresponden exactamente a la implementación técnica vigente en `js/utils/indicatorMetrics.js`. Están pendientes de validación metodológica institucional y no deben interpretarse como una metodología oficial aprobada hasta completar dicha validación.
+
+La aplicación calcula dos avances diferentes:
+
+1. **Avance programado o cumplimiento anual:** compara el resultado observado con la meta programada del ejercicio.
+2. **Avance hacia Meta 2027:** mide el recorrido desde la línea base hasta la meta sexenal.
+
+El semáforo se determina exclusivamente con el avance programado. No utiliza el avance hacia Meta 2027.
+
+### Selección de datos
+
+Antes de calcular los avances, `applyIndicatorMetrics()` determina los valores efectivos.
+
+#### Resultado anual
+
+Se utiliza el primer valor disponible en este orden:
+
+1. `resultadoAnual` recibido para el indicador.
+2. Resultado del último periodo histórico que tenga un dato válido.
+3. `null` cuando no existe información.
+
+Los periodos futuros sin resultado no sustituyen al último periodo efectivamente reportado.
+
+#### Meta anual
+
+Se utiliza el primer valor disponible en este orden:
+
+1. `metaAnual` recibida para el indicador.
+2. Valor `programado` del último periodo histórico reportado.
+3. `null` cuando no existe información.
+
+#### Base anual
+
+Se determina con esta prioridad:
+
+1. Resultado del periodo histórico anterior al último reportado.
+2. `baseAnual` recibida para el indicador.
+3. `lineaBase` del indicador.
+4. `null` cuando no existe información.
+
+Actualmente `baseAnual` se conserva en el objeto normalizado, pero no participa en el cálculo del avance programado ni se presenta directamente en la interfaz. La comparación anual utiliza `metaAnual` y `resultadoAnual`.
+
+### Avance programado
+
+#### Indicadores ascendentes
+
+Un valor mayor representa un mejor desempeño:
+
+```text
+Avance programado = (Resultado anual / Meta anual) x 100
+```
+
+Ejemplo:
+
+```text
+Meta anual:      100
+Resultado anual: 80
+Avance:          80.0%
+```
+
+#### Indicadores descendentes
+
+Un valor menor representa un mejor desempeño:
+
+```text
+Avance programado = (Meta anual / Resultado anual) x 100
+```
+
+Ejemplo:
+
+```text
+Meta anual:      100
+Resultado anual: 80
+Avance:          125.0%
+```
+
+Cuando el resultado descendente es cero y la meta no es cero, la implementación asigna `150%`, que es el límite máximo permitido.
+
+#### Indicadores constantes
+
+El desempeño mejora cuanto menor sea la desviación respecto a la meta programada:
+
+```text
+Avance programado =
+    [1 - |Resultado anual - Meta anual| / max(|Meta anual|, 1)] x 100
+```
+
+Ejemplo:
+
+```text
+Meta anual:      100
+Resultado anual: 95
+Avance:          95.0%
+```
+
+### Avance hacia Meta 2027
+
+#### Indicadores ascendentes
+
+```text
+Avance Meta 2027 =
+    [(Resultado anual - Linea base) / (Meta 2027 - Linea base)] x 100
+```
+
+Ejemplo:
+
+```text
+Linea base:      50
+Meta 2027:       100
+Resultado anual: 80
+Avance:          60.0%
+```
+
+#### Indicadores descendentes
+
+```text
+Avance Meta 2027 =
+    [(Linea base - Resultado anual) / (Linea base - Meta 2027)] x 100
+```
+
+Ejemplo:
+
+```text
+Linea base:      100
+Meta 2027:       50
+Resultado anual: 70
+Avance:          60.0%
+```
+
+#### Indicadores constantes
+
+```text
+Avance Meta 2027 =
+    [1 - |Resultado anual - Linea base| / max(|Linea base|, 1)] x 100
+```
+
+Para los indicadores constantes, la implementación mide la desviación respecto a la línea base.
+
+### Normalización de los avances
+
+Los dos avances se normalizan antes de almacenarse:
+
+- Los valores menores que `0%` se presentan como `0.0%`.
+- Los valores mayores que `150%` se presentan como `150.0%`.
+- Los valores válidos se guardan con un decimal.
+- Si faltan datos indispensables, se conserva `null` y la interfaz muestra el dato como no disponible.
+- El cero es un resultado válido y no se trata como ausencia de información.
+- En indicadores ascendentes o descendentes, si la línea base y la meta son iguales, solo se asigna `100%` cuando el resultado también coincide; en otro caso el avance hacia la meta queda sin dato.
+
+### Semáforo
+
+El semáforo clasifica el avance programado o cumplimiento anual:
+
+| Estado técnico | Etiqueta en la interfaz | Condición |
+| --- | --- | ---: |
+| `gray` | Sin dato | No existe un avance calculable |
+| `red` | Rezago | Menor que 60% |
+| `yellow` | Atención | Desde 60% y menor que 90% |
+| `green` | Cumple | 90% o superior |
+
+La clasificación se realiza con el avance anual calculado antes de presentarlo. El avance hacia Meta 2027 no modifica el color del semáforo.
+
+## Uso real de las métricas
+
+| Campo | Uso actual |
+| --- | --- |
+| `historico` ordenado | Gráficas, selección de periodos, descarga CSV y determinación del último resultado. |
+| `resultadoAnual` | Último avance reportado, resumen técnico, fichas y cálculos. |
+| `metaAnual` | Cumplimiento anual, comparación anual y fichas. |
+| `baseAnual` | Se conserva en los datos normalizados, pero no se consume directamente en la interfaz. |
+| `avanceProgramado` | Semáforo, promedios de las tarjetas y fichas descargables. |
+| `avanceMeta` | Columna y barra de avance hacia Meta 2027 y fichas descargables. |
+| `semaforo` | Color y clasificación del cumplimiento anual. |
+
+En las tarjetas de Ejes Rectores, Ejes Generales y Programas, el valor denominado **Avance** es el promedio de `avanceProgramado` de los indicadores que cuentan con un valor calculable. Los indicadores sin dato no participan en ese promedio.
+
+En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utiliza `avanceMeta`. Al abrir el resumen técnico de un indicador y seleccionar un periodo histórico, el cumplimiento anual y el semáforo se recalculan para ese año con su valor programado y su resultado observado.
+
+## Archivos principales
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `js/config.js` | Define la URL base de la API externa. |
+| `js/app.js` | Inicializa la aplicación, carga los datos y coordina estado y vistas. |
+| `js/api.js` | Ejecuta la petición, valida el contrato y normaliza la respuesta. |
+| `js/catalog.js` | Define la jerarquía institucional y los 40 programas. |
+| `js/utils/indicatorMetrics.js` | Calcula avances, valores efectivos y semáforo. |
+| `js/views/indicators.js` | Presenta la tabla, los KPI y las gráficas de indicadores. |
+| `js/utils/collections.js` | Calcula promedios de avance para las tarjetas. |
+| `js/services/fichaService.js` | Descarga fichas oficiales o genera una alternativa local. |
+| `server/app.js` | Configura Express, las rutas REST y los archivos estáticos. |
+
+La descripción detallada de la arquitectura y del resto de los archivos se encuentra en [`ESTRUCTURA_PROYECTO.md`](./ESTRUCTURA_PROYECTO.md).
+
+## Estructura resumida
+
+```text
+.
+|-- index.html
+|-- css/
+|-- js/
+|   |-- app.js
+|   |-- api.js
+|   |-- catalog.js
+|   |-- config.js
+|   |-- state.js
+|   |-- controllers/
+|   |-- services/
+|   |-- utils/
+|   `-- views/
+|-- server/
+|   |-- app.js
+|   |-- index.js
+|   |-- routes/
+|   `-- services/
+|-- test/
+|-- package.json
+`-- ESTRUCTURA_PROYECTO.md
+```
+
+## Consideraciones para despliegue
+
+- La API externa debe permitir solicitudes CORS desde el dominio donde se publique SIRA.
+- La configuración actual no envía tokens ni encabezados de autenticación.
+- La URL de la API está escrita directamente en `js/config.js`.
+- El puerto del servidor puede configurarse mediante la variable de entorno `PORT`; el valor predeterminado es `3210`.
+- Si se cambia el catálogo institucional, cada `programaNumero` recibido desde la API debe seguir correspondiendo a un programa existente.

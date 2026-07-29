@@ -7,7 +7,16 @@ import { createIndicatorController } from './controllers/indicatorController.js'
 import { createReportController } from './controllers/reportController.js';
 import { escapeHtml, formatValue } from './utils/format.js';
 import { createThemeByRector, getEjeTheme as getTheme, getShortRectorLabel as getShortThemeLabel, themeStyle as getThemeStyle } from './utils/theme.js';
-import { activateSection, createAppState, restoreRoute, revealProgramInSidebar, routeSnapshot, toggleProgramRector as toggleProgramRectorState } from './state.js';
+import {
+    activateSection,
+    createAppState,
+    programDirectoryPrograms,
+    restoreRoute,
+    revealProgramInSidebar,
+    routeSnapshot,
+    showAllProgramGenerals as showAllProgramGeneralsState,
+    toggleProgramRector as toggleProgramRectorState
+} from './state.js';
 import {
     renderAnnualChart,
     renderAnnualKpis,
@@ -46,6 +55,7 @@ const clickActionHandlers = {
     'toggle-program-rector': ({ value }) => toggleProgramRector(value),
     'select-general': ({ value, rector }) => selectGeneral(value, rector),
     'select-program': ({ id }) => selectProgram(Number(id)),
+    'show-all-generals': () => showAllProgramGenerals(),
     'toggle-ficha': ({ id }) => toggleFicha(id),
     'chart-mode': ({ id, mode }) => setFichaChartMode(id, mode),
     'download-ficha': ({ id }) => indicatorController.downloadFicha(id),
@@ -233,6 +243,10 @@ function selectSection(section) {
 
     setSidebarOpen(false);
     commitNavigation();
+
+    if (section === 'programas' && state.selectedProgramId) {
+        window.requestAnimationFrame(focusSelectedProgram);
+    }
 }
 
 function selectRector(name) {
@@ -301,6 +315,25 @@ function reducedMotionBehavior() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
 
+function focusSelectedProgram() {
+    const card = [...ui.mainContent.querySelectorAll('.card-programa[data-id]')]
+        .find(item => Number(item.dataset.id) === state.selectedProgramId);
+    if (!card) return;
+
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ behavior: reducedMotionBehavior(), block: 'nearest' });
+}
+
+function showAllProgramGenerals() {
+    showAllProgramGeneralsState(state);
+    setSidebarOpen(false);
+    commitNavigation(false);
+
+    window.requestAnimationFrame(() => {
+        ui.mainContent.querySelector('#programs-directory-heading')?.focus({ preventScroll: true });
+    });
+}
+
 function selectProgram(id) {
     const program = programsData.find(item => item.numero === id);
     if (!program) return;
@@ -345,7 +378,7 @@ function renderMainContent(animate = true) {
     historicChart.destroy();
 
     if (state.activeSection === 'programas') {
-        renderGeneralDirectory(state.filteredPrograms, animate);
+        renderGeneralDirectory(programDirectoryPrograms(state), animate);
     } else if (state.activeSection === 'indicadores') {
         const program = programsData.find(item => item.numero === state.selectedProgramId);
         if (program) renderIndicadores(program, animate);

@@ -21,3 +21,12 @@ test('la portada de Programas crea una fila por Rector y conserva sus Ejes Gener
         ))
     )));
 });
+
+test('cada programa resuelve una única ruta de Rector y Eje General', () => {
+    const programsById = new Map(programCatalog.map(program => [program.numero, program]));
+
+    assert.equal(programsById.size, 40);
+    assert.equal(programsById.get(20).ejeGeneral, 'Educación');
+    assert.equal(programsById.get(38).ejeRector, 'Ejes Transversales');
+    assert.ok(programCatalog.every(program => program.ejeRector && program.ejeGeneral));
+});
