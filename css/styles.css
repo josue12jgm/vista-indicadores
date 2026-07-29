@@ -1095,6 +1095,8 @@ tbody td {
     border: 3px solid var(--theme-color);
     border-top-width: 3px;
     border-left-width: 0px;
+    border-top-right-radius: var(--r-md);
+    border-bottom-right-radius: var(--r-md);
     animation: fichaSlide .3s var(--ease)
 }
 
