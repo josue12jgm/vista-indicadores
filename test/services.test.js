@@ -33,6 +33,15 @@ test('el servicio de fichas genera nombres y documentos autocontenidos', async (
     assert.match(content, /Ficha técnica del indicador/);
     assert.match(content, /Programa de prueba/);
     assert.match(content, /Índice \/ de prueba/);
+
+    const contentWithThousands = await generatedFichaBlob(program, {
+        ...indicator,
+        lineaBase: 146911,
+        meta2027: 220000,
+        resultadoAnual: 208559
+    }).text();
+    assert.match(contentWithThousands, /146,911/);
+    assert.match(contentWithThousands, /208,559/);
 });
 
 test('el servicio de reportes construye un ZIP sin depender de la interfaz', async () => {

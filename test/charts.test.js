@@ -48,12 +48,12 @@ test('configura la comparación anual como barras horizontales', () => {
             id: 'ind-1',
             nombre: 'Indicador de prueba',
             sentido: 'Ascendente',
-            lineaBase: 5,
+            lineaBase: 5000,
             unidad: 'Porcentaje',
             siglas: '%',
             historico: [
-                { anio: 2021, tipo: 'base', resultado: 5 },
-                { anio: 2024, programado: 8, resultado: 7 }
+                { anio: 2021, tipo: 'base', resultado: 5000 },
+                { anio: 2024, programado: 8000, resultado: 7000 }
             ]
         }, 2024);
 
@@ -64,7 +64,7 @@ test('configura la comparación anual como barras horizontales', () => {
             'Meta programada',
             'Resultado observado'
         ]);
-        assert.deepEqual(chartConfig.data.datasets[0].data, [5, 8, 7]);
+        assert.deepEqual(chartConfig.data.datasets[0].data, [5000, 8000, 7000]);
         assert.deepEqual(chartConfig.data.datasets[0].backgroundColor, [
             '#F1F5F9',
             '#F2A17A',
@@ -76,7 +76,7 @@ test('configura la comparación anual como barras horizontales', () => {
             '#D97706'
         ]);
         assert.equal(chartConfig.data.datasets[0].borderWidth, 2);
-        assert.equal(chartConfig.options.layout.padding.right, 96);
+        assert.equal(chartConfig.options.layout.padding.right, 128);
         assert.equal(chartConfig.options.scales.x.title.font.size, 12);
         assert.equal(chartConfig.options.scales.x.ticks.font.size, 11);
         assert.equal(chartConfig.options.scales.y.ticks.font.size, 12);
@@ -92,9 +92,9 @@ test('configura la comparación anual como barras horizontales', () => {
             getDatasetMeta: () => ({ data: [{ y: 20 }, { y: 60 }, { y: 100 }] })
         });
         assert.deepEqual(labels, [
-            ['5 %', 312, 20],
-            ['8 %', 312, 60],
-            ['7 %', 312, 100]
+            ['5,000 %', 312, 20],
+            ['8,000 %', 312, 60],
+            ['7,000 %', 312, 100]
         ]);
 
         annualChart.destroy();

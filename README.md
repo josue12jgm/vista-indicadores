@@ -141,6 +141,17 @@ La sección y el contenido visible se reflejan en parámetros de la URL:
 
 Al recargar, la aplicación restaura la sección, el programa, el Eje General abierto y el indicador expandido. Los parámetros se validan contra el catálogo y los datos cargados; las referencias inexistentes se descartan sin impedir el resto de la navegación. Atrás y Adelante leen la URL como fuente de verdad.
 
+## Formato numérico
+
+Los valores visibles utilizan el formato `es-MX`, con coma para separar miles y hasta dos posiciones decimales:
+
+```text
+146911       -> 146,911
+1234567.89   -> 1,234,567.89
+```
+
+El formato se aplica en tablas, KPI, fichas y gráficas. Los años permanecen sin agrupación (`2024`) y los archivos CSV conservan valores numéricos sin separadores visuales para mantener su compatibilidad con Excel.
+
 ## Metodología de cálculo
 
 > **Estatus metodológico:** las fórmulas descritas a continuación corresponden exactamente a la implementación técnica vigente en `js/utils/indicatorMetrics.js`. Están pendientes de validación metodológica institucional y no deben interpretarse como una metodología oficial aprobada hasta completar dicha validación.

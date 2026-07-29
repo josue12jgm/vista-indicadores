@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderIndicatorsView } from '../js/views/indicators.js';
+import {
+    renderAnnualChart,
+    renderHistoricChart,
+    renderIndicatorsView
+} from '../js/views/indicators.js';
 import {
     renderHomeView,
     renderProgramPicker,
@@ -64,6 +68,52 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.doesNotMatch(html, /target-rail/);
     assert.equal((html.match(/data-action="annual-year"/g) || []).length, 2);
     assert.equal((html.match(/value="2024" selected/g) || []).length, 2);
+});
+
+test('la gráfica histórica incluye el nombre del indicador en su título', () => {
+    const html = renderHistoricChart(program.indicadores[0]);
+
+    assert.match(html, /Serie histórica - Indicador de prueba/);
+    assert.match(html, /aria-label="Serie histórica - Indicador de prueba:/);
+});
+
+test('la comparación anual incluye el nombre del indicador en su título', () => {
+    const html = renderAnnualChart(program.indicadores[0], 2024);
+
+    assert.match(html, /Comparación anual - Indicador de prueba/);
+    assert.match(html, /aria-label="Comparación anual - Indicador de prueba:/);
+});
+
+test('la interfaz separa miles sin aplicar agrupación a los años', () => {
+    const largeIndicator = {
+        ...program.indicadores[0],
+        siglas: 'mdp',
+        lineaBase: 146911,
+        meta2027: 220000,
+        metaAnual: 208000,
+        resultadoAnual: 208559,
+        historico: [
+            { anio: 2021, tipo: 'base', resultado: 146911 },
+            { anio: 2024, programado: 208000, resultado: 208559 }
+        ]
+    };
+    const largeProgram = { ...program, indicadores: [largeIndicator] };
+    const html = renderIndicatorsView({
+        program: largeProgram,
+        pickerMarkup: '<select></select>',
+        themeStyle: '--theme-color:#000',
+        loadStatus: 'loaded',
+        expandedIndicatorId: 'ind-1',
+        chartModes: { 'ind-1': 'annual' },
+        annualYears: { 'ind-1': 2024 },
+        animate: false
+    });
+
+    assert.match(html, /146,911 mdp/);
+    assert.match(html, /208,000 mdp/);
+    assert.match(html, /208,559/);
+    assert.match(html, /value="2024" selected/);
+    assert.doesNotMatch(html, /2,024/);
 });
 
 test('la ficha muestra una dependencia no especificada cuando la API entrega null', () => {

@@ -1,4 +1,5 @@
 import { annualSelection } from '../views/indicators.js';
+import { formatNumber } from '../utils/format.js';
 
 export function createAnnualChart() {
     let chart = null;
@@ -35,7 +36,6 @@ export function createAnnualChart() {
         const targetSoftColor = cssColor('--chart-target-soft', '#F2A17A');
         const statusColor = cssColor(`--sem-${status}`, previousColor);
         const statusSoftColor = cssColor(`--sem-${status}-bg`, previousSoftColor);
-        const numberFormatter = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 });
         const axisUnit = typeof indicator.unidad === 'string' ? indicator.unidad.trim() : '';
         const valueUnit = typeof indicator.siglas === 'string' ? indicator.siglas.trim() : '';
         const tooltipUnit = valueUnit
@@ -46,7 +46,7 @@ export function createAnnualChart() {
         const valueColors = [previousColor, targetColor, statusColor];
         const valueLabels = values.map(value => (
             Number.isFinite(value)
-                ? `${numberFormatter.format(value)}${valueUnit ? ` ${valueUnit}` : ''}`
+                ? `${formatNumber(value)}${valueUnit ? ` ${valueUnit}` : ''}`
                 : '—'
         ));
         const valueLabelsPlugin = {
@@ -91,14 +91,14 @@ export function createAnnualChart() {
                 responsive: true,
                 maintainAspectRatio: false,
                 animation: reducedMotion ? false : { duration: 450 },
-                layout: { padding: { right: 96 } },
+                layout: { padding: { right: 128 } },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
                         callbacks: {
                             label: context => {
                                 if (!Number.isFinite(context.parsed.x)) return 'Sin dato';
-                                const value = numberFormatter.format(context.parsed.x);
+                                const value = formatNumber(context.parsed.x);
                                 return `${value}${tooltipUnit ? ` ${tooltipUnit}` : ''}`;
                             }
                         }
@@ -118,7 +118,7 @@ export function createAnnualChart() {
                         },
                         ticks: {
                             color: textColor,
-                            callback: value => numberFormatter.format(value),
+                            callback: value => formatNumber(value),
                             font: { family: 'Montserrat', size: 11, weight: '600' }
                         }
                     },

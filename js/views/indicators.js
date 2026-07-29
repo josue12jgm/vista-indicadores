@@ -71,7 +71,7 @@ function renderAnnualYearOptions(rows, selectedYear) {
 
 function renderPeriodKpi(indicator, rows, point) {
     if (!rows.length || !Number.isInteger(point?.anio)) {
-        return renderKpi('Periodo', formatValue(point?.anio));
+        return renderKpi('Periodo', point?.anio ?? '—');
     }
 
     return `
@@ -151,11 +151,11 @@ export function renderAnnualChart(indicator, selectedYear) {
 
     const values = [previous, point.programado, point.resultado].filter(Number.isFinite);
     if (!values.length) return '<div class="chart-heading">Sin comparación anual disponible</div>';
-    const accessibleLabel = `Comparación anual de ${indicator.nombre}: resultado anterior ${formatIndicatorValue(previous, indicator)}, meta programada ${formatIndicatorValue(point.programado, indicator)} y resultado observado ${formatIndicatorValue(point.resultado, indicator)}`;
+    const accessibleLabel = `Comparación anual - ${indicator.nombre}: resultado anterior ${formatIndicatorValue(previous, indicator)}, meta programada ${formatIndicatorValue(point.programado, indicator)} y resultado observado ${formatIndicatorValue(point.resultado, indicator)}`;
 
     return `
         <div class="chart-head-row">
-            <div class="chart-heading">Comparación anual</div>
+            <div class="chart-heading">Comparación anual - ${escapeHtml(indicator.nombre)}</div>
             <label class="year-select">
                 <span>Año</span>
                 <select data-action="annual-year" data-id="${escapeHtml(indicator.id)}">
@@ -193,11 +193,11 @@ export function renderHistoricChart(indicator) {
         return '<div class="chart-heading">Sin histórico disponible</div>';
     }
 
-    const accessibleLabel = `Evolución histórica de ${indicator.nombre}: metas programadas y resultados registrados`;
+    const accessibleLabel = `Serie histórica - ${indicator.nombre}: metas programadas y resultados registrados`;
 
     return `
         <div class="chart-head-row">
-            <div class="chart-heading">Evolución histórica</div>
+            <div class="chart-heading">Serie histórica - ${escapeHtml(indicator.nombre)}</div>
             <button type="button" class="btn-download-csv" data-action="download-history-csv" data-id="${escapeHtml(indicator.id)}" aria-label="Descargar datos históricos en CSV" title="Descargar datos históricos en CSV">
                 <span class="material-symbols-outlined" aria-hidden="true">download</span>
             </button>
@@ -281,9 +281,9 @@ function renderIndicatorRow(indicator, context) {
             </td>
         </tr>
         ${isOpen ? renderIndicatorDetail(indicator, {
-            chartMode: context.chartModes[indicator.id] || 'historic',
-            selectedYear: context.annualYears[indicator.id]
-        }) : ''}`;
+        chartMode: context.chartModes[indicator.id] || 'historic',
+        selectedYear: context.annualYears[indicator.id]
+    }) : ''}`;
 }
 
 function renderIndicatorRows(indicators, context) {

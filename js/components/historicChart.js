@@ -1,4 +1,5 @@
 import { historicChartRows } from '../views/indicators.js';
+import { formatNumber } from '../utils/format.js';
 
 export function createHistoricChart() {
     let chart = null;
@@ -31,7 +32,6 @@ export function createHistoricChart() {
         const targetColor = cssColor('--chart-target', '#E66023');
         const targetSoftColor = cssColor('--chart-target-soft', '#F2A17A');
         const gray = cssColor('--sem-gray', '#64748B');
-        const numberFormatter = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 });
         const axisUnit = typeof indicator.unidad === 'string' ? indicator.unidad.trim() : '';
         const tooltipUnit = typeof indicator.siglas === 'string' && indicator.siglas.trim()
             ? indicator.siglas.trim()
@@ -105,7 +105,7 @@ export function createHistoricChart() {
                     tooltip: {
                         callbacks: {
                             label: context => {
-                                const value = numberFormatter.format(context.parsed.y);
+                                const value = formatNumber(context.parsed.y) ?? '—';
                                 return `${context.dataset.label}: ${value}${tooltipUnit ? ` ${tooltipUnit}` : ''}`;
                             }
                         }
@@ -134,7 +134,7 @@ export function createHistoricChart() {
                         },
                         ticks: {
                             color: textColor,
-                            callback: value => numberFormatter.format(value),
+                            callback: value => formatNumber(value),
                             font: { family: 'Montserrat', size: 10, weight: '600' }
                         }
                     }
