@@ -2,7 +2,7 @@
 
 SIRA es una aplicación web para consultar programas e indicadores derivados del Plan Estatal de Desarrollo 2021-2027. La navegación organiza la información por Eje Rector, Eje General y Programa, y permite consultar avances, históricos, fichas técnicas y paquetes de reportes.
 
-El frontend utiliza HTML, CSS y JavaScript nativo. Express sirve la aplicación y conserva una API REST local demostrativa. En la configuración actual, el navegador consulta directamente una API externa para obtener los indicadores.
+El frontend utiliza HTML, CSS y JavaScript nativo. Express sirve la aplicación, conserva una API REST local demostrativa y actúa como proxy del mismo origen para consultar el servicio oficial SIRA sin depender de CORS.
 
 ## Funcionalidades
 
@@ -64,18 +64,20 @@ npm run check
 
 ## Conexión con la API
 
-La URL base se encuentra en `js/config.js`:
+El navegador consulta el mismo origen donde se sirve la aplicación:
 
 ```js
-export const INDICATORS_API_BASE_URL = 'https://indicadores-api-pruebas.onrender.com';
+export const INDICATORS_API_BASE_URL = '';
 ```
 
-Durante la inicialización, `js/app.js` solicita los programas disponibles y después consulta sus indicadores en paralelo:
+Durante la inicialización, `js/app.js` solicita el listado completo y después consulta en paralelo los indicadores de los programas que declaran registros:
 
 ```text
-GET https://indicadores-api-pruebas.onrender.com/api/programas
-GET https://indicadores-api-pruebas.onrender.com/api/programas/{numero}/indicadores
+GET /api/consulta/programas
+GET /api/consulta/programa/{numero}/indicadores
 ```
+
+Express reenvía esas solicitudes a `https://sira.iplanay.gob.mx`. El upstream puede cambiarse con `SIRA_API_BASE_URL`. El proxy evita restricciones CORS en localhost y Render, valida las rutas y reutiliza respuestas exitosas durante cinco minutos.
 
 `js/api.js` controla la petición HTTP y aplica las siguientes reglas:
 
@@ -91,26 +93,28 @@ GET https://indicadores-api-pruebas.onrender.com/api/programas/{numero}/indicado
 - Omite de los selectores los programas cuya consulta no devuelve indicadores.
 - Recalcula los avances y el semáforo antes de entregar los datos a las vistas.
 
-La estructura visible de los 5 Ejes Rectores, 13 Ejes Generales y 40 programas proviene de `js/catalog.js`. La API únicamente determina qué programas tienen indicadores y completa sus datos dinámicos.
+La API es la fuente principal de los 40 programas, sus nombres y agrupaciones. `js/catalog.js` conserva una copia de respaldo para el primer render y para mantener la navegación cuando el servicio no está disponible. El nombre oficial largo `Desarrollo Regional Sostenible para el Bienestar` se presenta como `Desarrollo Regional Sostenible`.
 
 El flujo de carga es:
 
 ```text
 js/config.js
-    -> URL base
+    -> rutas relativas del mismo origen
 js/app.js
     -> inicialización y manejo de estado
 js/api.js
     -> programas, indicadores por programa, validación y normalización
+server/routes/consulta.routes.js
+    -> proxy, timeout y caché compartida
 js/catalog.js
-    -> estructura institucional completa y asociación por número de programa
+    -> respaldo local de la estructura institucional
 js/utils/indicatorMetrics.js
     -> avances y semáforo
 Vistas
     -> presentación de resultados
 ```
 
-Si la API no está disponible, la estructura completa continúa navegable y la interfaz muestra un aviso indicando que los indicadores no pudieron cargarse.
+La caché del navegador conserva durante una hora la última respuesta completa válida. Si no existe caché y la API no está disponible, la estructura de respaldo continúa navegable y la interfaz muestra un aviso indicando que los indicadores no pudieron cargarse.
 
 ### API local demostrativa
 
@@ -126,7 +130,7 @@ GET /api/programas/:numero
 GET /api/programas/:numero/indicadores
 ```
 
-La interfaz principal no consume actualmente estas rutas porque `js/config.js` apunta de forma explícita a la API externa.
+Estas rutas demostrativas se mantienen separadas del proxy `/api/consulta`, que es el origen de datos de la interfaz principal.
 
 ## Navegación persistente
 
@@ -337,10 +341,10 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `js/config.js` | Define la URL base de la API externa. |
+| `js/config.js` | Define la ruta base relativa utilizada por el navegador. |
 | `js/app.js` | Inicializa la aplicación, carga los datos y coordina estado y vistas. |
 | `js/api.js` | Consulta programas e indicadores, valida el contrato y normaliza las respuestas. |
-| `js/catalog.js` | Define la jerarquía institucional completa utilizada por la interfaz y la API local demostrativa. |
+| `js/catalog.js` | Conserva el respaldo local de la jerarquía institucional y alimenta la API demostrativa. |
 | `js/state.js` | Administra el estado y convierte la navegación entre rutas internas y parámetros de URL. |
 | `js/utils/indicatorMetrics.js` | Calcula avances, valores efectivos y semáforo. |
 | `js/components/annualChart.js` | Configura la comparación anual con barras horizontales de Chart.js. |
@@ -348,6 +352,7 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 | `js/utils/collections.js` | Calcula promedios de avance para las tarjetas. |
 | `js/services/fichaService.js` | Descarga fichas oficiales o genera una alternativa local. |
 | `server/app.js` | Configura Express, las rutas REST y los archivos estáticos. |
+| `server/routes/consulta.routes.js` | Valida y reenvía consultas a SIRA con timeout y caché de cinco minutos. |
 
 La descripción detallada de la arquitectura y del resto de los archivos se encuentra en [`ESTRUCTURA_PROYECTO.md`](./ESTRUCTURA_PROYECTO.md).
 
@@ -379,9 +384,9 @@ La descripción detallada de la arquitectura y del resto de los archivos se encu
 
 ## Consideraciones para despliegue
 
-- La API externa debe permitir solicitudes CORS desde el dominio donde se publique SIRA.
-- Las URLs de `ficha_reporte` deben ser públicas y permitir la descarga de archivos PDF o XLSX.
+- El navegador consume el proxy del mismo origen; la API externa no necesita habilitar CORS.
+- Las URLs de `ficha_reporte` se descargan mediante un proxy restringido al almacenamiento oficial de SIRA.
 - La configuración actual no envía tokens ni encabezados de autenticación.
-- La URL de la API está escrita directamente en `js/config.js`.
+- El upstream puede configurarse con `SIRA_API_BASE_URL`; el valor predeterminado es `https://sira.iplanay.gob.mx`.
 - El puerto del servidor puede configurarse mediante la variable de entorno `PORT`; el valor predeterminado es `3210`.
-- La API debe exponer `GET /api/programas` y `GET /api/programas/{numero}/indicadores` con respuestas envueltas en `data`.
+- La API debe exponer `GET /api/consulta/programas` y `GET /api/consulta/programa/{numero}/indicadores` con respuestas envueltas en `data`.

@@ -266,6 +266,15 @@ test('conserva un Eje General abierto con nombres acentuados', () => {
     assert.equal(restoredRoute.viewLevel, 'programas');
 });
 
+test('restaura el nombre anterior del Eje Rector con su alias corto', () => {
+    const route = routeFromSearch(
+        '?seccion=programas&rector=Desarrollo+Regional+Sostenible+para+el+Bienestar&general=Movilidad'
+    );
+
+    assert.equal(route.selectedRector, 'Desarrollo Regional Sostenible');
+    assert.equal(route.selectedGeneral, 'Movilidad');
+});
+
 test('descarta programas e indicadores inexistentes al reconciliar una ruta', () => {
     const programs = [{
         numero: 38,
@@ -283,5 +292,16 @@ test('descarta programas e indicadores inexistentes al reconciliar una ruta', ()
     restoreRoute(state, routeFromSearch('?seccion=reportes&programa=999'));
     reconcileRoute(state, programs, { validateIndicator: true });
     assert.equal(state.activeSection, 'reportes');
+    assert.equal(state.selectedProgramId, null);
+});
+
+test('conserva un programa de la URL hasta recibir el catálogo oficial', () => {
+    const state = createAppState([]);
+    restoreRoute(state, routeFromSearch('?seccion=indicadores&programa=41'));
+
+    reconcileRoute(state, [], { validateProgram: false });
+    assert.equal(state.selectedProgramId, 41);
+
+    reconcileRoute(state, [], { validateProgram: true });
     assert.equal(state.selectedProgramId, null);
 });

@@ -63,11 +63,13 @@ test('el servicio de reportes construye un ZIP sin depender de la interfaz', asy
 
 test('descarga fichas PDF y XLSX conservando su extensión', async t => {
     const originalFetch = globalThis.fetch;
+    const requests = [];
     t.after(() => {
         globalThis.fetch = originalFetch;
     });
     globalThis.fetch = async url => {
-        const isPdf = String(url).endsWith('.pdf');
+        requests.push(String(url));
+        const isPdf = decodeURIComponent(String(url)).endsWith('.pdf');
         return new Response(isPdf ? '%PDF-1.7' : 'xlsx', {
             headers: {
                 'content-type': isPdf ? 'application/pdf' : 'application/octet-stream'
@@ -80,14 +82,16 @@ test('descarga fichas PDF y XLSX conservando su extensión', async t => {
         'https://api.example.test'
     );
     const xlsx = await fetchOfficialFicha(
-        { fichaUrl: '/fichas/ficha.xlsx' },
-        'https://api.example.test'
+        { fichaUrl: '/storage/fichas_indicadores/ficha.xlsx' },
+        ''
     );
 
     assert.equal(pdf.extension, 'pdf');
     assert.equal(pdf.blob.type, 'application/pdf');
     assert.equal(xlsx.extension, 'xlsx');
     assert.equal(await xlsx.blob.text(), 'xlsx');
+    assert.match(requests[0], /^https:\/\/api\.example\.test\/api\/consulta\/ficha\?url=/);
+    assert.match(requests[1], /^\/api\/consulta\/ficha\?url=/);
 });
 
 test('el paquete de fichas conserva el formato del archivo oficial', async () => {

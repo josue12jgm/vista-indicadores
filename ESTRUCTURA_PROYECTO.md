@@ -2,9 +2,9 @@
 
 ## Descripción general
 
-SIRA es una interfaz de seguimiento de indicadores de programas derivados del Plan Estatal de Desarrollo 2021-2027. El proyecto utiliza HTML, CSS y JavaScript nativo en el frontend y Express para servir la aplicación. El repositorio conserva una API REST local demostrativa, mientras que el navegador consume la API externa configurada.
+SIRA es una interfaz de seguimiento de indicadores de programas derivados del Plan Estatal de Desarrollo 2021-2027. El proyecto utiliza HTML, CSS y JavaScript nativo en el frontend y Express para servir la aplicación. El repositorio conserva una API REST local demostrativa y un proxy controlado hacia el servicio oficial SIRA.
 
-La aplicación se sirve en `http://localhost:3210`. La jerarquía visible se construye desde el catálogo JavaScript completo y los indicadores se consultan por número de programa en la API externa.
+La aplicación se sirve en `http://localhost:3210`. La jerarquía visible proviene del listado oficial cuando está disponible y utiliza el catálogo JavaScript actualizado como respaldo. El navegador consulta programas, indicadores y fichas mediante rutas relativas del mismo origen.
 
 ## Árbol de archivos
 
@@ -88,8 +88,8 @@ vista indicadores/
 | `css/components/reports.css` | Contiene únicamente la presentación del centro de descargas y sus botones. |
 | `js/app.js` | Inicializa la aplicación, coordina estado, navegación, eventos y montaje de views. |
 | `js/api.js` | Consulta la API configurada con timeout, valida el contrato y normaliza números e históricos. |
-| `js/catalog.js` | Define los 5 Ejes Rectores, 13 Ejes Generales y 40 programas utilizados por la interfaz y la API local demostrativa. |
-| `js/config.js` | Define la URL base de la API externa consumida por el navegador. |
+| `js/catalog.js` | Mantiene el respaldo de 5 Ejes Rectores, 13 Ejes Generales y 40 programas, y alimenta la API local demostrativa. |
+| `js/config.js` | Define la ruta base relativa consumida por el navegador. |
 | `js/state.js` | Crea el estado principal, restaura rutas y administra la expansión contextual del sidebar. |
 | `js/data.js` | Contiene la fuente demostrativa utilizada por la API incluida en este repositorio. |
 | `js/components/annualChart.js` | Administra la gráfica horizontal de comparación anual en Chart.js. |
@@ -113,6 +113,7 @@ vista indicadores/
 | `js/views/sidebar.js` | Renderiza el árbol de Ejes Rectores, Ejes Generales y programas. |
 | `server/app.js` | Configura Express, compresión, caché de estáticos, frontend y rutas REST. |
 | `server/index.js` | Valida `PORT` e inicia Express en el puerto `3210` por defecto. |
+| `server/routes/consulta.routes.js` | Reenvía de forma controlada programas, indicadores y fichas desde el servicio SIRA. |
 | `server/routes/programas.routes.js` | Expone consultas de programas e indicadores por número de programa. |
 | `server/routes/indicadores.routes.js` | Expone consultas generales y específicas de indicadores e históricos. |
 | `server/services/programRepository.js` | Precalcula el catálogo y ofrece índices por programa e indicador para las rutas locales. |
@@ -127,11 +128,11 @@ flowchart LR
     U["Navegador"] -->|"Abre http://localhost:3210"| W["Servidor web Express"]
     W --> H["index.html, CSS y JavaScript"]
     H --> A["app.js"]
-    C["js/catalog.js"] -->|"Ejes y programas"| A
-    F["js/config.js"] -->|"URL base"| A
-    A -->|"GET /api/programas"| E["API externa"]
-    A -->|"GET /api/programas/:numero/indicadores"| E
-    E -->|"Respuestas con data"| A
+    C["js/catalog.js"] -->|"Respaldo local"| A
+    F["js/config.js"] -->|"Mismo origen"| A
+    A -->|"GET /api/consulta/..."| P["Proxy Express"]
+    P -->|"Caché 5 min"| E["sira.iplanay.gob.mx"]
+    E -->|"Respuestas con data"| P
     A --> CT["Controllers"]
     CT --> S["Services"]
     A --> V["Views puras"]
@@ -152,11 +153,13 @@ flowchart LR
 - Servir las carpetas `/css` y `/js`.
 - Exponer un endpoint de salud.
 - Registrar las rutas REST incluidas en el repositorio.
+- Reenviar las consultas de producción a SIRA sin exponer un proxy abierto.
+- Cachear respuestas del upstream durante cinco minutos y deduplicar solicitudes simultáneas.
 - Comprimir respuestas HTTP y cachear recursos estáticos durante una hora.
 
 ### API de datos
 
-El frontend consume `GET /api/programas` y después `GET /api/programas/:numero/indicadores` para cada programa recibido. El adaptador asigna `programaNumero` usando el contexto de la segunda ruta. El servidor local conserva las siguientes rutas demostrativas y de pruebas:
+El frontend consume `GET /api/consulta/programas` y después `GET /api/consulta/programa/:numero/indicadores` para cada programa con indicadores. El adaptador asigna `programaNumero` usando el contexto de la segunda ruta. Express reenvía esas rutas al servicio configurado por `SIRA_API_BASE_URL`. El servidor local conserva además las siguientes rutas demostrativas y de pruebas:
 
 ```http
 GET http://localhost:3210/api/health
@@ -207,20 +210,20 @@ El historial del navegador se sincroniza mediante `pushState`, `replaceState` y 
 ?seccion=metodologia
 ```
 
-Los parámetros se validan primero contra `js/catalog.js` y, después de cargar la API, contra los indicadores disponibles. Un indicador inexistente se elimina de la ruta sin descartar su programa; un programa inexistente conserva la sección y muestra su selector.
+Los parámetros se conservan durante la carga inicial y se validan cuando llega el listado oficial. Un indicador inexistente se elimina de la ruta sin descartar su programa; un programa inexistente conserva la sección y muestra su selector hasta que termina la validación.
 
 ## Flujo de inicialización
 
 1. Express sirve `index.html` desde `http://localhost:3210`.
 2. `index.html` carga `js/app.js` como módulo.
-3. `app.js` crea los 40 programas desde `js/catalog.js`, con arreglos de indicadores vacíos.
-4. La ruta se restaura desde `window.location.search` y se valida contra el catálogo antes de renderizar el estado de carga.
-5. `api.js` consulta los programas disponibles con un timeout de 10 segundos.
+3. `app.js` restaura una caché completa válida o crea el respaldo de 40 programas desde `js/catalog.js`.
+4. La ruta se restaura desde `window.location.search` sin descartar programas mientras la fuente oficial sigue cargando.
+5. `api.js` consulta el listado oficial completo mediante el proxy, con un timeout de 10 segundos.
 6. Los indicadores de cada programa se solicitan en paralelo y se normalizan al modelo interno.
-7. Los programas de la API se combinan por número con el catálogo sin reemplazar sus nombres ni su clasificación.
+7. Los programas oficiales reemplazan el respaldo local y se guardan durante una hora en la caché del navegador.
 8. La ruta se reconcilia con los indicadores cargados y se descartan identificadores inexistentes.
 9. Los selectores omiten programas sin indicadores, pero la navegación estructural conserva los 40 programas.
-10. Si la API falla, el catálogo continúa navegable y la interfaz comunica que los indicadores no están disponibles.
+10. Si la actualización falla, se conserva la caché válida; sin caché, el catálogo de respaldo continúa navegable.
 
 La interfaz ya no contiene buscador ni tarjetas de resumen global.
 
@@ -270,7 +273,7 @@ Al seleccionar un programa, `revealProgramInSidebar()` cierra las ramas previame
 }
 ```
 
-`ejeRector`, `ejeGeneral`, `numero` y `nombre` provienen de `js/catalog.js`. `numeroIndicadores` e `indicadores` se incorporan desde la API. Los programas con un arreglo vacío permanecen en Inicio, Programas y el sidebar, pero no aparecen como opciones normales en los selectores de Indicadores y Reportes.
+`ejeRector`, `ejeGeneral`, `numero`, `nombre` y `numeroIndicadores` provienen de la API oficial cuando está disponible. `js/catalog.js` aporta esos campos únicamente como respaldo local. Los programas con un arreglo vacío permanecen en Inicio, Programas y el sidebar, pero no aparecen como opciones normales en los selectores de Indicadores y Reportes.
 
 ### Indicador
 
@@ -426,8 +429,8 @@ npm start
 
 ## Puntos de extensión
 
-- Cambiar la URL externa desde `js/config.js`; si cambia el contrato, actualizar el adaptador de `js/api.js`.
-- Actualizar `js/catalog.js` cuando cambie la estructura institucional de Ejes Rectores, Ejes Generales o programas.
+- Cambiar el upstream mediante `SIRA_API_BASE_URL`; si cambia el contrato, actualizar el proxy y `js/api.js`.
+- Actualizar `js/catalog.js` cuando se requiera mantener sincronizado el respaldo institucional local.
 - Reemplazar `js/data.js` por una fuente persistente para las rutas locales.
 - Agregar campos del indicador y mostrarlos desde `views/indicators.js`.
 - Incorporar vistas nuevas como módulos puros y conectarlas desde `renderMainContent()`.

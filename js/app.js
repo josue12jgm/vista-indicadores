@@ -43,6 +43,7 @@ let themeByRector = new Map();
 let state = null;
 let indicatorLoadStatus = 'loading';
 let indicatorLoadMessage = '';
+let indicatorLoadNoticeTitle = '';
 
 const ui = {};
 const annualChart = createAnnualChart();
@@ -101,7 +102,7 @@ async function init() {
 
     let cachedPrograms = readProgramsCache();
     try {
-        programsData = mergeCatalogWithPrograms(programCatalog, cachedPrograms?.programs || []);
+        programsData = cachedPrograms?.programs || mergeCatalogWithPrograms(programCatalog, []);
     } catch {
         clearProgramsCache();
         cachedPrograms = null;
@@ -124,22 +125,30 @@ async function init() {
     syncBrowserHistory(true);
 
     try {
-        const apiPrograms = await loadProgramsWithIndicators({ baseUrl: INDICATORS_API_BASE_URL });
-        writeProgramsCache(apiPrograms);
-        programsData = mergeCatalogWithPrograms(programCatalog, apiPrograms);
+        const { programs: apiPrograms, failedProgramNumbers } = await loadProgramsWithIndicators({
+            baseUrl: INDICATORS_API_BASE_URL
+        });
+        if (!failedProgramNumbers.length) writeProgramsCache(apiPrograms);
+        programsData = apiPrograms;
         themeByRector = createThemeByRector(programsData);
         state.filteredPrograms = [...programsData];
         indicatorLoadStatus = 'loaded';
-        indicatorLoadMessage = '';
+        indicatorLoadMessage = failedProgramNumbers.length
+            ? `No fue posible actualizar los indicadores de los programas ${failedProgramNumbers.join(', ')}.`
+            : '';
+        indicatorLoadNoticeTitle = failedProgramNumbers.length ? 'Actualización parcial' : '';
         reconcileRoute(state, programsData, { validateIndicator: true });
         revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
     } catch (error) {
         if (cachedPrograms) {
             const savedAt = new Date(cachedPrograms.savedAt).toLocaleString('es-MX');
             indicatorLoadMessage = `No fue posible actualizar los indicadores. Se muestran los datos guardados del ${savedAt}.`;
+            indicatorLoadNoticeTitle = 'Datos guardados';
         } else {
             indicatorLoadStatus = 'error';
             indicatorLoadMessage = error.message || 'Verifica que el servidor de indicadores esté disponible.';
+            indicatorLoadNoticeTitle = '';
+            reconcileRoute(state, programsData, { validateProgram: true });
         }
     }
 
@@ -470,7 +479,7 @@ function renderIndicatorLoadNotice() {
     const cached = indicatorLoadStatus === 'loaded';
     const title = failed
         ? 'Indicadores no disponibles'
-        : cached ? 'Datos guardados' : 'Cargando indicadores';
+        : indicatorLoadNoticeTitle || (cached ? 'Datos guardados' : 'Cargando indicadores');
     const message = failed || cached
         ? indicatorLoadMessage
         : 'Consultando los programas e indicadores disponibles.';
@@ -526,7 +535,7 @@ function renderIndicadores(program, animate = true) {
         pickerMarkup: renderProgramPicker('indicadores', program.numero, animationClass),
         methodologyHref: routeUrl(window.location.href, { activeSection: 'metodologia' }),
         themeStyle: themeStyle(theme),
-        loadStatus: indicatorLoadStatus,
+        loadStatus: program.indicatorLoadError ? 'error' : indicatorLoadStatus,
         expandedIndicatorId: state.expandedIndicatorId,
         chartModes: state.fichaChartModes,
         annualYears: state.fichaAnnualYears,
@@ -555,7 +564,7 @@ function renderReportes(animate = true) {
         program,
         pickerMarkup: renderProgramPicker('reportes', program.numero, animationClass),
         themeStyle: themeStyle(theme),
-        indicatorLoadStatus,
+        indicatorLoadStatus: program.indicatorLoadError ? 'error' : indicatorLoadStatus,
         downloadActive: reportController.isActive(),
         animate
     });

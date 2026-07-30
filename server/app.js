@@ -2,6 +2,7 @@ import compression from 'compression';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { consultaRouter } from './routes/consulta.routes.js';
 import { indicadoresRouter } from './routes/indicadores.routes.js';
 import { programasRouter } from './routes/programas.routes.js';
 
@@ -18,6 +19,7 @@ app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
 });
 
+app.use('/api/consulta', consultaRouter);
 app.use('/api/programas', programasRouter);
 app.use('/api/indicadores', indicadoresRouter);
 app.get('/vendor/chart.js', (_req, res) => res.sendFile(chartJsPath));

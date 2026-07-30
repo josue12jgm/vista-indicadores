@@ -1,4 +1,7 @@
 import { applyIndicatorMetrics } from './utils/indicatorMetrics.js';
+import { normalizeEjeRector } from './catalog.js';
+
+const REQUIRED_PROGRAM_NUMBERS = Array.from({ length: 40 }, (_, index) => index + 1);
 
 function requiredString(value, field) {
     if (typeof value !== 'string' || !value.trim()) {
@@ -165,12 +168,13 @@ export function normalizeProgramsData(payload) {
         if (!Number.isInteger(indicatorCount) || indicatorCount < 0) {
             throw new TypeError(`El número de indicadores del programa ${number} no es válido`);
         }
+        const rector = requiredString(program.eje_rector, `programa ${number}.eje_rector`);
         programNumbers.add(number);
 
         return {
             numero: number,
             nombre: requiredString(program.nombre, `programa ${number}.nombre`),
-            ejeRector: requiredString(program.eje_rector, `programa ${number}.eje_rector`),
+            ejeRector: normalizeEjeRector(rector),
             ejeGeneral: requiredString(program.eje_general, `programa ${number}.eje_general`),
             numeroIndicadores: indicatorCount,
             indicadores: []
@@ -248,7 +252,7 @@ async function fetchJson(url, { timeoutMs, resource }) {
 
 export async function loadProgramsData({ baseUrl = '', timeoutMs = 10000 } = {}) {
     const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
-    const payload = await fetchJson(`${normalizedBaseUrl}/api/programas`, {
+    const payload = await fetchJson(`${normalizedBaseUrl}/api/consulta/programas`, {
         timeoutMs,
         resource: 'programas'
     });
@@ -262,7 +266,7 @@ export async function loadIndicatorsData({ programNumber, baseUrl = '', timeoutM
     }
 
     const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
-    const payload = await fetchJson(`${normalizedBaseUrl}/api/programas/${number}/indicadores`, {
+    const payload = await fetchJson(`${normalizedBaseUrl}/api/consulta/programa/${number}/indicadores`, {
         timeoutMs,
         resource: `indicadores del programa ${number}`
     });
@@ -271,11 +275,32 @@ export async function loadIndicatorsData({ programNumber, baseUrl = '', timeoutM
 
 export async function loadProgramsWithIndicators(options = {}) {
     const programs = await loadProgramsData(options);
+    const programNumbers = new Set(programs.map(program => program.numero));
+    const missingPrograms = REQUIRED_PROGRAM_NUMBERS.filter(number => !programNumbers.has(number));
+    if (missingPrograms.length) {
+        throw new Error(`El listado oficial está incompleto; faltan los programas ${missingPrograms.join(', ')}`);
+    }
     const availablePrograms = programs.filter(program => program.numeroIndicadores > 0);
-    const programsWithIndicators = await Promise.all(availablePrograms.map(async program => ({
+    const detailResults = await Promise.allSettled(availablePrograms.map(async program => ({
         ...program,
         indicadores: await loadIndicatorsData({ ...options, programNumber: program.numero })
     })));
+    const loadedPrograms = new Map();
+    const failedProgramNumbers = [];
+    detailResults.forEach((result, index) => {
+        const programNumber = availablePrograms[index].numero;
+        if (result.status === 'fulfilled') loadedPrograms.set(programNumber, result.value);
+        else failedProgramNumbers.push(programNumber);
+    });
 
-    return programsWithIndicators.filter(program => program.indicadores.length > 0);
+    return {
+        programs: programs.map(program => {
+            if (loadedPrograms.has(program.numero)) return loadedPrograms.get(program.numero);
+            if (failedProgramNumbers.includes(program.numero)) {
+                return { ...program, indicatorLoadError: true };
+            }
+            return program;
+        }),
+        failedProgramNumbers
+    };
 }

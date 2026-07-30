@@ -27,6 +27,9 @@ test('cada programa resuelve una única ruta de Rector y Eje General', () => {
 
     assert.equal(programsById.size, 40);
     assert.equal(programsById.get(20).ejeGeneral, 'Educación');
+    assert.equal(programsById.get(24).nombre, 'Servicios públicos de calidad');
+    assert.equal(programsById.get(24).ejeGeneral, 'Infraestructura y Ordenamiento Territorial');
+    assert.equal(programsById.get(24).ejeRector, 'Desarrollo Regional Sostenible');
     assert.equal(programsById.get(38).ejeRector, 'Ejes Transversales');
     assert.ok(programCatalog.every(program => program.ejeRector && program.ejeGeneral));
 });

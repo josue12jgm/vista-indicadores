@@ -1,3 +1,5 @@
+import { normalizeEjeRector } from './catalog.js';
+
 export function createAppState(programs) {
     return {
         activeSection: 'inicio',
@@ -121,7 +123,7 @@ export function routeSnapshot(state) {
 export function routeFromSearch(search = '') {
     const params = new URLSearchParams(search);
     const activeSection = params.get('seccion') || 'inicio';
-    const selectedRector = params.get('rector');
+    const selectedRector = normalizeEjeRector(params.get('rector'));
     const selectedGeneral = params.get('general');
 
     return {
@@ -190,11 +192,15 @@ export function restoreRoute(state, route) {
     state.expandedIndicatorId = route.expandedIndicatorId || null;
 }
 
-export function reconcileRoute(state, programs, { validateIndicator = false } = {}) {
+export function reconcileRoute(
+    state,
+    programs,
+    { validateIndicator = false, validateProgram = validateIndicator } = {}
+) {
     const availablePrograms = Array.isArray(programs) ? programs : [];
     const selectedProgram = availablePrograms.find(program => program.numero === state.selectedProgramId) || null;
 
-    if (state.selectedProgramId !== null && !selectedProgram) state.selectedProgramId = null;
+    if (state.selectedProgramId !== null && !selectedProgram && validateProgram) state.selectedProgramId = null;
 
     if (state.activeSection === 'inicio') {
         state.viewLevel = 'rectores';

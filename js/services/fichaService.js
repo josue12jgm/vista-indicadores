@@ -15,13 +15,14 @@ function fileExtension(fileUrl, contentType, contentDisposition) {
 
 export async function fetchOfficialFicha(indicator, apiBaseUrl) {
     const normalizedBaseUrl = `${apiBaseUrl.replace(/\/+$/, '')}/`;
-    const fileUrl = new URL(indicator.fichaUrl, normalizedBaseUrl);
+    const fileUrl = new URL(indicator.fichaUrl, 'https://sira.iplanay.gob.mx/');
 
     if (!['http:', 'https:'].includes(fileUrl.protocol)) {
         throw new TypeError('La URL de la ficha técnica no es válida');
     }
 
-    const response = await fetch(fileUrl, {
+    const proxyUrl = `${normalizedBaseUrl}api/consulta/ficha?url=${encodeURIComponent(indicator.fichaUrl)}`;
+    const response = await fetch(proxyUrl, {
         headers: {
             Accept: 'application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream'
         }

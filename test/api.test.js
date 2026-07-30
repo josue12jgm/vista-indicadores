@@ -33,6 +33,22 @@ test('normaliza el catálogo de programas de producción', () => {
     });
 });
 
+test('normaliza la ubicación del programa 24 y el nombre corto del Eje Rector', () => {
+    const [program] = normalizeProgramsData({
+        data: [{
+            numero: 24,
+            nombre: 'Servicios públicos de calidad',
+            eje_general: 'Infraestructura y Ordenamiento Territorial',
+            eje_rector: 'Desarrollo Regional Sostenible para el Bienestar',
+            numero_indicadores: 0
+        }]
+    });
+
+    assert.equal(program.nombre, 'Servicios públicos de calidad');
+    assert.equal(program.ejeGeneral, 'Infraestructura y Ordenamiento Territorial');
+    assert.equal(program.ejeRector, 'Desarrollo Regional Sostenible');
+});
+
 test('normaliza indicadores anidados y deriva sus métricas', () => {
     const indicators = normalizeIndicatorsData(indicatorsPayload, 38);
     const first = indicators[0];
@@ -101,10 +117,13 @@ test('rechaza años fuera de rango antes de construir las gráficas', () => {
 test('consulta los indicadores por programa y omite programas vacíos', async t => {
     const requests = [];
     const programPayload = {
-        data: [
-            programsPayload.data.find(program => program.numero === 38),
-            { ...programsPayload.data.find(program => program.numero === 22), numero_indicadores: 0 }
-        ]
+        data: programCatalog.map(program => ({
+            numero: program.numero,
+            nombre: program.nombre,
+            eje_general: program.ejeGeneral,
+            eje_rector: program.ejeRector,
+            numero_indicadores: program.numero === 38 ? 4 : 0
+        }))
     };
     const originalFetch = globalThis.fetch;
     t.after(() => {
@@ -112,26 +131,68 @@ test('consulta los indicadores por programa y omite programas vacíos', async t 
     });
     globalThis.fetch = async url => {
         requests.push(String(url));
-        if (String(url).endsWith('/api/programas')) {
+        if (String(url).endsWith('/api/consulta/programas')) {
             return new Response(JSON.stringify(programPayload), {
                 headers: { 'content-type': 'application/json' }
             });
         }
-        const payload = String(url).endsWith('/38/indicadores') ? indicatorsPayload : { data: [] };
+        const payload = String(url).endsWith('/programa/38/indicadores') ? indicatorsPayload : { data: [] };
         return new Response(JSON.stringify(payload), {
             headers: { 'content-type': 'application/json' }
         });
     };
 
-    const programs = await loadProgramsWithIndicators({ baseUrl: 'https://api.example.test/' });
+    const result = await loadProgramsWithIndicators({ baseUrl: 'https://api.example.test/' });
+    const { programs } = result;
 
-    assert.equal(programs.length, 1);
-    assert.equal(programs[0].numero, 38);
-    assert.equal(programs[0].indicadores.length, 4);
+    assert.equal(programs.length, 40);
+    assert.deepEqual(result.failedProgramNumbers, []);
+    assert.equal(programs.find(program => program.numero === 38).indicadores.length, 4);
+    assert.deepEqual(programs.find(program => program.numero === 22).indicadores, []);
     assert.deepEqual(requests.sort(), [
-        'https://api.example.test/api/programas',
-        'https://api.example.test/api/programas/38/indicadores'
+        'https://api.example.test/api/consulta/programa/38/indicadores',
+        'https://api.example.test/api/consulta/programas'
     ]);
+});
+
+test('conserva resultados válidos cuando falla el detalle de un programa', async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => {
+        globalThis.fetch = originalFetch;
+    });
+    const payload = {
+        data: programCatalog.map(program => ({
+            numero: program.numero,
+            nombre: program.nombre,
+            eje_general: program.ejeGeneral,
+            eje_rector: program.ejeRector,
+            numero_indicadores: [22, 38].includes(program.numero) ? 1 : 0
+        }))
+    };
+    globalThis.fetch = async url => {
+        if (String(url).endsWith('/api/consulta/programas')) return Response.json(payload);
+        if (String(url).endsWith('/programa/22/indicadores')) return new Response('', { status: 503 });
+        return Response.json(indicatorsPayload);
+    };
+
+    const result = await loadProgramsWithIndicators({ baseUrl: 'https://api.example.test' });
+
+    assert.deepEqual(result.failedProgramNumbers, [22]);
+    assert.equal(result.programs.find(program => program.numero === 22).indicatorLoadError, true);
+    assert.equal(result.programs.find(program => program.numero === 38).indicadores.length, 4);
+});
+
+test('rechaza un listado oficial incompleto antes de reemplazar la navegación', async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => {
+        globalThis.fetch = originalFetch;
+    });
+    globalThis.fetch = async () => Response.json({ data: programsPayload.data });
+
+    await assert.rejects(
+        loadProgramsWithIndicators({ baseUrl: 'https://api.example.test' }),
+        /listado oficial está incompleto/i
+    );
 });
 
 test('conserva el catálogo completo y agrega únicamente los indicadores disponibles', () => {
@@ -144,8 +205,9 @@ test('conserva el catálogo completo y agrega únicamente los indicadores dispon
     assert.equal(programs.length, 40);
     assert.equal(new Set(programs.map(program => program.ejeRector)).size, 5);
     assert.equal(new Set(programs.map(program => `${program.ejeRector}::${program.ejeGeneral}`)).size, 13);
-    assert.equal(programs.find(program => program.numero === 22).nombre, 'Cultura y arte para el bienestar social');
-    assert.equal(programs.find(program => program.numero === 35).nombre, 'Impulso a la ciencia, tecnología e innovación');
+    assert.equal(programs.find(program => program.numero === 22).nombre, 'Arte y Cultura');
+    assert.equal(programs.find(program => program.numero === 35).nombre, 'Desarrollo integral de ciencia, tecnología e innovación para la competitividad');
+    assert.equal(programs.find(program => program.numero === 24).ejeGeneral, 'Infraestructura y Ordenamiento Territorial');
     assert.equal(programs.find(program => program.numero === 38).indicadores.length, 4);
     assert.deepEqual(programs.find(program => program.numero === 37).indicadores, []);
 });

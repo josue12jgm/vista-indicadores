@@ -18,6 +18,7 @@ function renderStat(value, label) {
 function indicatorCount(programs, loadStatus) {
     if (loadStatus === 'loading') return null;
     if (loadStatus === 'error') return 'N/D';
+    if (programs.some(program => program.indicatorLoadError)) return 'N/D';
     return getIndicators(programs).length;
 }
 

@@ -1,5 +1,7 @@
-const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v1';
-const PROGRAM_CACHE_VERSION = 1;
+const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v2';
+const PROGRAM_CACHE_VERSION = 2;
+const LEGACY_PROGRAM_CACHE_KEYS = ['sira:programs-with-indicators:v1'];
+const REQUIRED_PROGRAM_NUMBERS = Array.from({ length: 40 }, (_, index) => index + 1);
 export const PROGRAM_CACHE_MAX_AGE_MS = 60 * 60 * 1000;
 
 function defaultStorage() {
@@ -18,7 +20,7 @@ function validCachedPrograms(programs) {
     if (!Array.isArray(programs)) return false;
 
     const programNumbers = new Set();
-    return programs.every(program => {
+    const validPrograms = programs.every(program => {
         if (
             !program
             || typeof program !== 'object'
@@ -28,6 +30,12 @@ function validCachedPrograms(programs) {
             || programNumbers.has(program.numero)
             || !Number.isInteger(program.numeroIndicadores)
             || program.numeroIndicadores < 0
+            || typeof program.nombre !== 'string'
+            || !program.nombre.trim()
+            || typeof program.ejeRector !== 'string'
+            || !program.ejeRector.trim()
+            || typeof program.ejeGeneral !== 'string'
+            || !program.ejeGeneral.trim()
             || !Array.isArray(program.indicadores)
         ) return false;
 
@@ -48,6 +56,7 @@ function validCachedPrograms(programs) {
             return true;
         });
     });
+    return validPrograms && REQUIRED_PROGRAM_NUMBERS.every(number => programNumbers.has(number));
 }
 
 export function readProgramsCache(options = {}) {
@@ -57,6 +66,7 @@ export function readProgramsCache(options = {}) {
     if (!storage) return null;
 
     try {
+        LEGACY_PROGRAM_CACHE_KEYS.forEach(key => storage.removeItem(key));
         const serialized = storage.getItem(PROGRAM_CACHE_KEY);
         if (!serialized) return null;
 
@@ -110,6 +120,7 @@ export function clearProgramsCache(options = {}) {
 
     try {
         storage.removeItem(PROGRAM_CACHE_KEY);
+        LEGACY_PROGRAM_CACHE_KEYS.forEach(key => storage.removeItem(key));
     } catch {
         // Storage can be unavailable in privacy-restricted browser contexts.
     }

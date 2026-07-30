@@ -1,4 +1,12 @@
 /** Catálogo institucional usado para construir la navegación sin consultar la API. */
+const ejeRectorAliases = new Map([
+    ['Desarrollo Regional Sostenible para el Bienestar', 'Desarrollo Regional Sostenible']
+]);
+
+export function normalizeEjeRector(value) {
+    return ejeRectorAliases.get(value) || value;
+}
+
 const catalogEntries = [
     "Gobernanza, Seguridad y Cultura de la Legalidad / Gobierno Eficiente / 1 / Eficiencia y eficacia en el gasto público",
     "Gobernanza, Seguridad y Cultura de la Legalidad / Gobierno Eficiente / 2 / Transparencia y rendición de cuentas",
@@ -21,20 +29,20 @@ const catalogEntries = [
     "Disminuir la Pobreza y Desigualdad / Salud / 19 / Atención a la salud pública",
     "Disminuir la Pobreza y Desigualdad / Educación / 20 / Disminuir el rezago educativo",
     "Disminuir la Pobreza y Desigualdad / Identidad / 21 / Equidad y justicia social para los más vulnerables",
-    "Disminuir la Pobreza y Desigualdad / Identidad / 22 / Cultura y arte para el bienestar social",
+    "Disminuir la Pobreza y Desigualdad / Identidad / 22 / Arte y Cultura",
     "Disminuir la Pobreza y Desigualdad / Identidad / 23 / Deporte",
-    "Disminuir la Pobreza y Desigualdad / Identidad / 24 / Atención integral a las juventudes",
-    "Desarrollo Regional Sostenible para el Bienestar / Infraestructura y Ordenamiento Territorial / 25 / Infraestructura estratégica para el desarrollo",
-    "Desarrollo Regional Sostenible para el Bienestar / Infraestructura y Ordenamiento Territorial / 26 / Protección Civil",
-    "Desarrollo Regional Sostenible para el Bienestar / Recursos Naturales / 27 / Medio ambiente sostenible",
-    "Desarrollo Regional Sostenible para el Bienestar / Movilidad / 28 / Desarrollo urbano y movilidad incluyente",
-    "Desarrollo Regional Sostenible para el Bienestar / Movilidad / 29 / Ordenamiento Territorial",
+    "Desarrollo Regional Sostenible / Infraestructura y Ordenamiento Territorial / 24 / Servicios públicos de calidad",
+    "Desarrollo Regional Sostenible / Infraestructura y Ordenamiento Territorial / 25 / Infraestructura estratégica para el desarrollo",
+    "Desarrollo Regional Sostenible / Infraestructura y Ordenamiento Territorial / 26 / Protección Civil",
+    "Desarrollo Regional Sostenible / Recursos Naturales / 27 / Medio ambiente sostenible",
+    "Desarrollo Regional Sostenible / Movilidad / 28 / Desarrollo urbano y movilidad incluyente",
+    "Desarrollo Regional Sostenible / Movilidad / 29 / Ordenamiento Territorial",
     "Competitividad, Crecimiento Económico y Empleo / Reactivación Económica / 30 / Diversificación económica y agroalimentaria competitiva",
     "Competitividad, Crecimiento Económico y Empleo / Reactivación Económica / 31 / Fomentar e impulsar el emprendimiento",
     "Competitividad, Crecimiento Económico y Empleo / Reactivación Económica / 32 / Fortalecimiento y desarrollo turístico sostenible y social",
     "Competitividad, Crecimiento Económico y Empleo / Reactivación Económica / 33 / Atracción de inversiones y talento",
     "Competitividad, Crecimiento Económico y Empleo / Innovación Productiva / 34 / Vinculación y articulación del sistema de innovación",
-    "Competitividad, Crecimiento Económico y Empleo / Innovación Productiva / 35 / Impulso a la ciencia, tecnología e innovación",
+    "Competitividad, Crecimiento Económico y Empleo / Innovación Productiva / 35 / Desarrollo integral de ciencia, tecnología e innovación para la competitividad",
     "Competitividad, Crecimiento Económico y Empleo / Desarrollo Regional / 36 / Desarrollo regional socioeconómico incluyente",
     "Competitividad, Crecimiento Económico y Empleo / Desarrollo Regional / 37 / Justicia laboral y mayor productividad",
     "Ejes Transversales / Igualdad e Inclusión / 38 / Para la Igualdad entre Mujeres y Hombres",
