@@ -103,37 +103,7 @@
 }
 
 .btn-report-download {
-    grid-column: 1/-1;
-    display: inline-flex;
-    min-height: 40px;
-    padding: 9px 13px;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    color: white;
-    background: var(--sira-blue-deep);
-    border: 0;
-    border-radius: var(--r-sm);
-    cursor: pointer;
-    font: inherit;
-    font-size: .7rem;
-    font-weight: 750;
-    transition: var(--transition)
-}
-
-.btn-report-download:hover:not(:disabled):not(.is-download-locked) {
-    background: var(--sira-navy);
-    transform: translateY(-1px)
-}
-
-.btn-report-download:disabled {
-    color: #7A8994;
-    background: #DEE5E9;
-    cursor: not-allowed
-}
-
-.btn-report-download.is-download-locked {
-    cursor: wait
+    grid-column: 1/-1
 }
 
 .btn-report-download .material-symbols-outlined {

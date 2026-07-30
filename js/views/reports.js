@@ -33,7 +33,7 @@ export function renderReportsView({
                         <p>Un archivo por indicador, conservando el XLSX oficial cuando esté disponible.</p>
                     </div>
                     <span class="report-package-meta">${indicators.length} archivos disponibles</span>
-                    <button type="button" class="btn-report-download" data-action="download-program-package" data-type="fichas"
+                    <button type="button" class="action-button action-button--primary btn-report-download" data-action="download-program-package" data-type="fichas"
                         ${downloadsDisabled || !indicators.length ? 'disabled' : ''}>
                         <span class="material-symbols-outlined" aria-hidden="true">folder_zip</span>
                         <span class="report-download-label">Descargar paquete de fichas</span>
@@ -46,7 +46,7 @@ export function renderReportsView({
                         <p>Un CSV por indicador con año, meta programada y resultado reportado.</p>
                     </div>
                     <span class="report-package-meta">${csvIndicators.length} archivos disponibles</span>
-                    <button type="button" class="btn-report-download" data-action="download-program-package" data-type="csv"
+                    <button type="button" class="action-button action-button--primary btn-report-download" data-action="download-program-package" data-type="csv"
                         ${downloadsDisabled || !csvIndicators.length ? 'disabled' : ''}>
                         <span class="material-symbols-outlined" aria-hidden="true">folder_zip</span>
                         <span class="report-download-label">Descargar paquete CSV</span>

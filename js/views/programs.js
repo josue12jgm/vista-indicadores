@@ -179,7 +179,7 @@ export function renderProgramsDirectory({
                 <h2 id="programs-directory-heading" tabindex="-1">${escapeHtml(directoryHeading)}</h2>
             </div>
             ${state.selectedRector ? `
-                <button type="button" class="directory-reset-button" data-action="show-all-generals">
+                <button type="button" class="action-button action-button--secondary action-button--block-mobile directory-reset-button" data-action="show-all-generals">
                     Mostrar todos los Ejes Generales
                 </button>` : ''}
         </div>

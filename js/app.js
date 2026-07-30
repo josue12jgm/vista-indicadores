@@ -153,7 +153,14 @@ function onActionClick(event) {
     if (!target) return;
 
     const handler = clickActionHandlers[target.dataset.action];
-    if (handler) handler({ ...target.dataset, target });
+    if (!handler) return;
+
+    if (target.matches('a[href]')) {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+    }
+
+    handler({ ...target.dataset, target });
 }
 
 function onActionChange(event) {
@@ -517,6 +524,7 @@ function renderIndicadores(program, animate = true) {
     ui.mainContent.innerHTML = renderIndicatorsView({
         program,
         pickerMarkup: renderProgramPicker('indicadores', program.numero, animationClass),
+        methodologyHref: routeUrl(window.location.href, { activeSection: 'metodologia' }),
         themeStyle: themeStyle(theme),
         loadStatus: indicatorLoadStatus,
         expandedIndicatorId: state.expandedIndicatorId,

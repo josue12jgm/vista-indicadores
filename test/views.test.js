@@ -66,6 +66,9 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.match(html, /Fórmula del indicador/);
     assert.match(html, /data-section="metodologia"/);
     assert.match(html, /Consultar metodología/);
+    assert.match(html, /class="methodology-entry-link" href="\?seccion=metodologia"/);
+    assert.doesNotMatch(html, /methodology-entry-button/);
+    assert.match(html, /class="action-button action-button--secondary action-button--themed btn-download-ficha"/);
     assert.doesNotMatch(html, /Criterios de cálculo/);
     assert.ok(html.indexOf('Dependencia responsable') < html.indexOf('Descargar ficha técnica'));
     assert.match(html, /aria-pressed="true">Anual/);
@@ -157,7 +160,21 @@ test('la vista de reportes representa ambos paquetes de forma independiente', ()
     assert.match(html, /data-type="csv"/);
     assert.match(html, /Descargar paquete de fichas/);
     assert.match(html, /Descargar paquete CSV/);
+    assert.equal((html.match(/class="action-button action-button--primary btn-report-download"/g) || []).length, 2);
     assert.doesNotMatch(html, /data-section="metodologia"/);
+});
+
+test('la vista de reportes deshabilita ambos botones mientras prepara una descarga', () => {
+    const html = renderReportsView({
+        program,
+        pickerMarkup: '<select></select>',
+        themeStyle: '--theme-color:#000',
+        indicatorLoadStatus: 'loaded',
+        downloadActive: true,
+        animate: false
+    });
+
+    assert.equal((html.match(/btn-report-download"[^>]*disabled/g) || []).length, 2);
 });
 
 test('la vista metodológica documenta ambos avances y diferencia sus direcciones', () => {
@@ -312,6 +329,7 @@ test('el directorio abre y marca el programa seleccionado dentro de su Eje Gener
     });
 
     assert.match(html, /data-action="show-all-generals"/);
+    assert.match(html, /class="action-button action-button--secondary action-button--block-mobile directory-reset-button"/);
     assert.match(html, /Mostrar todos los Ejes Generales/);
     assert.match(html, /id="programs-directory-heading" tabindex="-1">Rector seleccionado<\/h2>/);
     assert.match(html, /General abierto/);

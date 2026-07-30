@@ -171,24 +171,65 @@
     min-width: 0
 }
 
-.directory-reset-button {
-    min-height: 38px;
+.action-button {
+    --action-color: var(--sira-blue-deep);
+    --action-border: color-mix(in srgb, var(--action-color) 12%, transparent);
+    display: inline-flex;
+    min-height: 40px;
     padding: 8px 14px;
-    color: var(--sira-blue-deep);
-    background: white;
-    border: 1px solid color-mix(in srgb, var(--sira-blue-deep) 28%, var(--border));
-    border-radius: var(--r-full);
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--action-border);
+    border-radius: var(--r-sm);
     cursor: pointer;
     font: inherit;
-    font-size: .76rem;
-    font-weight: 700;
-    transition: var(--transition)
+    font-size: .72rem;
+    font-weight: 750;
+    line-height: 1.2;
+    transition: color .2s var(--ease), background-color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease)
 }
 
-.directory-reset-button:hover {
+.action-button--primary {
     color: white;
-    background: var(--sira-blue-deep);
-    border-color: var(--sira-blue-deep)
+    background: var(--action-color);
+    border-color: var(--action-color)
+}
+
+.action-button--primary:hover:not(:disabled):not([aria-disabled="true"]):not(.is-download-locked) {
+    --action-color: var(--sira-navy);
+    transform: translateY(-1px)
+}
+
+.action-button--secondary {
+    color: var(--action-color);
+    background: white;
+    border-color: var(--action-border)
+}
+
+.action-button--secondary:hover:not(:disabled):not([aria-disabled="true"]):not(.is-download-locked) {
+    color: white;
+    background: var(--action-color)
+}
+
+.action-button--themed {
+    --action-color: var(--theme-color);
+    --action-border: var(--theme-border)
+}
+
+.action-button:disabled,
+.action-button[aria-disabled="true"] {
+    color: #7A8994;
+    background: #DEE5E9;
+    border-color: #DEE5E9;
+    cursor: not-allowed;
+    transform: none
+}
+
+.action-button[aria-busy="true"],
+.action-button.is-download-locked {
+    cursor: wait;
+    transform: none
 }
 
 .section-heading h2,
@@ -872,55 +913,33 @@
 
 .methodology-entry {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 16px;
-    padding: 14px 18px;
-    background: linear-gradient(135deg, var(--bg-surface), var(--bg-subtle));
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--sira-blue);
-    border-radius: var(--r-lg);
-    box-shadow: var(--shadow-xs)
-}
-
-.methodology-entry>div {
-    min-width: 0
-}
-
-.methodology-entry h3 {
-    margin-top: 0;
-    color: var(--sira-navy);
-    font-size: 1rem;
-    line-height: 1.35
-}
-
-.methodology-entry p {
-    max-width: 700px;
-    margin-top: 3px;
-    color: var(--text-secondary);
-    font-size: .78rem;
-    line-height: 1.55
-}
-
-.methodology-entry button {
-    flex: 0 0 auto;
-    min-height: 40px;
-    padding: 9px 15px;
-    color: white;
-    background: var(--sira-blue-deep);
-    border: 1px solid var(--sira-blue-deep);
-    border-radius: var(--r-md);
-    cursor: pointer;
-    font: inherit;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    margin-top: 10px;
+    padding: 0 2px;
+    color: var(--text-muted);
     font-size: .72rem;
-    font-weight: 750;
-    transition: var(--transition)
+    line-height: 1.5;
+    text-align: right
 }
 
-.methodology-entry button:hover {
+.methodology-entry-link {
     color: var(--sira-blue-deep);
-    background: white
+    font-weight: 750;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px
+}
+
+.methodology-entry-link:hover {
+    color: var(--sira-navy)
+}
+
+.methodology-entry-link:focus-visible {
+    outline: 3px solid rgba(26, 135, 186, .35);
+    outline-offset: 3px
 }
 
 .methodology-page {
@@ -1616,39 +1635,6 @@ tbody td {
     align-items: flex-start
 }
 
-.btn-download-ficha {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    min-height: 34px;
-    padding: 7px 12px;
-    color: var(--theme-color);
-    background: white;
-    border: 1px solid var(--theme-border);
-    border-radius: var(--r-full);
-    font-family: Montserrat, sans-serif;
-    font-size: .68rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: var(--transition)
-}
-
-.btn-download-ficha:hover {
-    color: white;
-    background: var(--theme-color)
-}
-
-.btn-download-ficha:disabled {
-    opacity: .68;
-    cursor: wait
-}
-
-.btn-download-ficha:disabled:hover {
-    color: var(--theme-color);
-    background: white
-}
-
 .btn-download-ficha .material-symbols-outlined {
     font-size: 17px;
     line-height: 1;
@@ -1954,12 +1940,10 @@ tbody td {
 .card-general:focus-visible,
 .card-programa:focus-visible,
 .inline-program-close:focus-visible,
-.directory-reset-button:focus-visible,
+.action-button:focus-visible,
 .program-select:focus-visible,
-.btn-report-download:focus-visible,
 .ind-row:focus-visible,
 .btn-close-ficha:focus-visible,
-.btn-download-ficha:focus-visible,
 .btn-download-csv:focus-visible,
 .footer-contact a:focus-visible {
     outline: 3px solid rgba(26, 135, 186, .35);
@@ -2082,11 +2066,6 @@ tbody td {
         padding: 18px
     }
 
-    .methodology-entry {
-        align-items: stretch;
-        flex-direction: column
-    }
-
     .methodology-rules ul {
         grid-template-columns: 1fr
     }
@@ -2164,10 +2143,6 @@ tbody td {
         flex-direction: column
     }
 
-    .directory-reset-button {
-        width: 100%
-    }
-
     .drill-grid.cols-large {
         grid-template-columns: 1fr
     }
@@ -2215,12 +2190,13 @@ tbody td {
         padding: 16px
     }
 
-    .methodology-entry {
-        padding: 14px 16px
+    .action-button--block-mobile {
+        width: 100%
     }
 
-    .methodology-entry button {
-        width: 100%
+    .methodology-entry {
+        justify-content: flex-start;
+        text-align: left
     }
 
     .methodology-variables,

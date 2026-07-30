@@ -237,7 +237,7 @@ function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
                             ${renderField('Fórmula del indicador', indicator.formula, false, 'mono')}
                             ${renderField('Dependencia responsable', formatDependency(indicator.dependencia))}
                             <div class="ficha-download-field">
-                                <button type="button" class="btn-download-ficha" data-action="download-ficha" data-id="${escapeHtml(indicator.id)}">
+                                <button type="button" class="action-button action-button--secondary action-button--themed btn-download-ficha" data-action="download-ficha" data-id="${escapeHtml(indicator.id)}">
                                     <span class="material-symbols-outlined" aria-hidden="true">download</span>
                                     <span class="btn-download-label">Descargar ficha técnica</span>
                                 </button>
@@ -303,6 +303,7 @@ function renderIndicatorRows(indicators, context) {
 export function renderIndicatorsView({
     program,
     pickerMarkup,
+    methodologyHref = '?seccion=metodologia',
     themeStyle,
     loadStatus,
     expandedIndicatorId,
@@ -342,13 +343,10 @@ export function renderIndicatorsView({
                 </table>
             </div>
         </section>
-        <section class="methodology-entry ${animationClass}" aria-labelledby="methodology-entry-heading">
-            <div>
-                <h3 id="methodology-entry-heading">¿Cómo se obtienen los porcentajes de avance?</h3>
-                <p>Consulta las fórmulas de cumplimiento anual, avance hacia Meta 2027 y los umbrales del semáforo.</p>
-            </div>
-            <button type="button" data-action="select-section" data-section="metodologia">
+        <p class="methodology-entry ${animationClass}">
+            <span>¿Cómo se obtienen los porcentajes de avance?</span>
+            <a class="methodology-entry-link" href="${escapeHtml(methodologyHref)}" data-action="select-section" data-section="metodologia">
                 Consultar metodología
-            </button>
-        </section>`;
+            </a>
+        </p>`;
 }
