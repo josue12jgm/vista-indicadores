@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     applyIndicatorMetrics,
-    calculateProgress
+    calculateExerciseProgress,
+    calculateProgress,
+    clampProgress,
+    statusFromProgress
 } from '../js/utils/indicatorMetrics.js';
 
 test('conserva los resultados ausentes como datos no disponibles', () => {
@@ -73,4 +76,33 @@ test('ignora periodos futuros sin resultado al calcular los avances', () => {
 test('no reporta cumplimiento cuando la meta no tiene rango y el resultado difiere', () => {
     assert.equal(calculateProgress('Ascendente', 10, 10, 12), null);
     assert.equal(calculateProgress('Ascendente', 10, 10, 10), 100);
+});
+
+test('calcula el cumplimiento anual según el sentido del indicador', () => {
+    assert.equal(calculateExerciseProgress('Ascendente', 100, 80), 80);
+    assert.equal(calculateExerciseProgress('Descendente', 100, 80), 125);
+    assert.equal(calculateExerciseProgress('Constante', 100, 95), 95);
+});
+
+test('calcula el avance hacia Meta 2027 según el sentido del indicador', () => {
+    assert.equal(calculateProgress('Ascendente', 50, 100, 80), 60);
+    assert.equal(calculateProgress('Descendente', 100, 50, 70), 60);
+    assert.equal(calculateProgress('Constante', 100, 100, 95), 95);
+    assert.equal(calculateProgress('Constante', 100, null, 95), null);
+});
+
+test('aplica los casos especiales con cero y el límite de presentación', () => {
+    assert.equal(calculateExerciseProgress('Ascendente', 0, 0), 100);
+    assert.equal(calculateExerciseProgress('Ascendente', 0, 1), null);
+    assert.equal(calculateExerciseProgress('Descendente', 10, 0), 150);
+    assert.equal(clampProgress(-5), '0.0');
+    assert.equal(clampProgress(180), '150.0');
+});
+
+test('clasifica los umbrales del semáforo anual', () => {
+    assert.equal(statusFromProgress(null), 'gray');
+    assert.equal(statusFromProgress(59.9), 'red');
+    assert.equal(statusFromProgress(60), 'yellow');
+    assert.equal(statusFromProgress(89.9), 'yellow');
+    assert.equal(statusFromProgress(90), 'green');
 });

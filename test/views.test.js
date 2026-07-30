@@ -11,6 +11,7 @@ import {
     renderProgramSelection,
     renderProgramsDirectory
 } from '../js/views/programs.js';
+import { renderMethodologyView } from '../js/views/methodology.js';
 import { renderReportsView } from '../js/views/reports.js';
 
 const program = {
@@ -60,6 +61,12 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.match(html, />5 %</);
     assert.match(html, /Dependencia responsable/);
     assert.match(html, /Instituto de prueba \(IP\)/);
+    assert.match(html, /Último resultado reportado/);
+    assert.match(html, /Avance hacia Meta 2027/);
+    assert.match(html, /Fórmula del indicador/);
+    assert.match(html, /data-section="metodologia"/);
+    assert.match(html, /Consultar metodología/);
+    assert.doesNotMatch(html, /Criterios de cálculo/);
     assert.ok(html.indexOf('Dependencia responsable') < html.indexOf('Descargar ficha técnica'));
     assert.match(html, /aria-pressed="true">Anual/);
     assert.match(html, /data-annual-chart="ind-1"/);
@@ -150,6 +157,23 @@ test('la vista de reportes representa ambos paquetes de forma independiente', ()
     assert.match(html, /data-type="csv"/);
     assert.match(html, /Descargar paquete de fichas/);
     assert.match(html, /Descargar paquete CSV/);
+    assert.doesNotMatch(html, /data-section="metodologia"/);
+});
+
+test('la vista metodológica documenta ambos avances y diferencia sus direcciones', () => {
+    const html = renderMethodologyView(false);
+
+    assert.match(html, /Metodología técnica vigente/);
+    assert.match(html, /Cumplimiento anual/);
+    assert.match(html, /\(R \/ M\) × 100/);
+    assert.match(html, /\[\(R - B\) \/ \(T - B\)\] × 100/);
+    assert.equal((html.match(/methodology-formula-card is-ascending/g) || []).length, 2);
+    assert.equal((html.match(/methodology-formula-card is-descending/g) || []).length, 2);
+    assert.equal((html.match(/methodology-formula-card is-constant/g) || []).length, 2);
+    assert.match(html, /Semáforo de cumplimiento anual/);
+    assert.equal((html.match(/class="methodology-status status-/g) || []).length, 4);
+    assert.doesNotMatch(html, /Volver a Indicadores|methodology-back/);
+    assert.match(html, /id="methodology-heading" tabindex="-1"/);
 });
 
 test('las vistas de navegación reciben datos y devuelven marcado autocontenido', () => {
@@ -172,8 +196,72 @@ test('las vistas de navegación reciben datos y devuelven marcado autocontenido'
 
     assert.match(home, /data-action="select-rector"/);
     assert.match(home, /Eje rector/);
+    assert.match(home, />1<\/span>\s*<span class="r-stat-label">Programas/);
+    assert.match(home, />1<\/span>\s*<span class="r-stat-label">Indicadores/);
+    assert.doesNotMatch(home, /card-performance|card-progress|>Avance</);
     assert.match(selection, /data-action="select-program-picker"/);
     assert.match(selection, /20\. Programa de prueba/);
+});
+
+test('los conteos sin indicadores reciben el estado visual vacío en todas las tarjetas', () => {
+    const themeByRector = new Map([
+        ['Eje rector', {
+            bg: '#fff',
+            color: '#000',
+            light: '#eee',
+            text: '#111'
+        }]
+    ]);
+    const emptyProgram = {
+        ...program,
+        ejeRector: 'Eje rector',
+        indicadores: []
+    };
+    const home = renderHomeView({
+        programs: [emptyProgram],
+        themeByRector,
+        loadStatus: 'loaded',
+        animate: false
+    });
+    const directory = renderProgramsDirectory({
+        programs: [emptyProgram],
+        themeByRector,
+        state: {
+            selectedRector: 'Eje rector',
+            selectedGeneral: emptyProgram.ejeGeneral,
+            selectedProgramId: emptyProgram.numero
+        },
+        loadStatus: 'loaded',
+        animate: false
+    });
+
+    assert.equal((home.match(/class="r-stat is-zero"/g) || []).length, 1);
+    assert.equal((directory.match(/class="r-stat is-zero"/g) || []).length, 2);
+    assert.match(home, /class="r-stat is-zero">\s*<span class="r-stat-val">0<\/span>\s*<span class="r-stat-label">Indicadores/);
+});
+
+test('el conteo de indicadores queda vacío mientras carga y conserva el estado de error', () => {
+    const themeByRector = new Map([
+        ['Eje rector', { bg: '#fff', color: '#000', light: '#eee', text: '#111' }]
+    ]);
+    const navigationProgram = { ...program, ejeRector: 'Eje rector', indicadores: [] };
+    const loading = renderHomeView({
+        programs: [navigationProgram],
+        themeByRector,
+        loadStatus: 'loading',
+        animate: false
+    });
+    const error = renderHomeView({
+        programs: [navigationProgram],
+        themeByRector,
+        loadStatus: 'error',
+        animate: false
+    });
+
+    assert.match(loading, /class="r-stat is-loading" aria-busy="true">\s*<span class="r-stat-val"><\/span>/);
+    assert.doesNotMatch(loading, />\.\.\.<\/span>/);
+    assert.match(error, /<span class="r-stat-val">N\/D<\/span>/);
+    assert.doesNotMatch(error, /is-loading/);
 });
 
 test('el selector limita sus opciones y representa un programa vacío abierto desde el directorio', () => {
@@ -230,6 +318,8 @@ test('el directorio abre y marca el programa seleccionado dentro de su Eje Gener
     assert.match(html, /General hermano/);
     assert.match(html, /data-id="20"[^>]*aria-current="true"/);
     assert.equal((html.match(/card-programa is-selected/g) || []).length, 1);
+    assert.equal((html.match(/class="card-performance"/g) || []).length, 1);
+    assert.match(html, /87\.5%/);
     assert.match(html, /aria-expanded="true"/);
 });
 
@@ -254,4 +344,7 @@ test('el directorio completo omite el botón para mostrar todos', () => {
     assert.match(html, /id="programs-directory-heading" tabindex="-1">Explora por Eje General<\/h2>/);
     assert.equal((html.match(/data-rector-group=/g) || []).length, 2);
     assert.doesNotMatch(html, /inline-program-panel/);
+    assert.equal((html.match(/class="r-stat-label">Programas/g) || []).length, 2);
+    assert.equal((html.match(/class="r-stat-label">Indicadores/g) || []).length, 2);
+    assert.doesNotMatch(html, /card-performance|card-progress|>Avance</);
 });

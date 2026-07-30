@@ -98,6 +98,7 @@ vista indicadores/
 | `js/controllers/reportController.js` | Coordina el estado y las interacciones de los paquetes ZIP. |
 | `js/services/downloadService.js` | Centraliza la descarga en navegador de objetos `Blob`. |
 | `js/services/fichaService.js` | Obtiene fichas oficiales y genera la alternativa HTML local. |
+| `js/services/programCache.js` | Conserva durante una hora la última carga válida y descarta datos persistidos vencidos o incompatibles. |
 | `js/services/reportPackageService.js` | Construye paquetes ZIP sin depender del DOM ni de la vista. |
 | `js/utils/collections.js` | Agrupa programas e indicadores y calcula promedios de avance utilizados por las tarjetas jerárquicas. |
 | `js/utils/csv.js` | Genera la descarga CSV de las series históricas y nombres de archivo seguros. |
@@ -107,6 +108,7 @@ vista indicadores/
 | `js/utils/theme.js` | Define y asigna los cinco temas de color correspondientes a los Ejes Rectores. |
 | `js/views/programs.js` | Renderiza Inicio, el directorio de Programas y el selector compartido. |
 | `js/views/indicators.js` | Renderiza tabla, ficha, KPI y marcado de las gráficas de Indicadores. |
+| `js/views/methodology.js` | Renderiza la referencia técnica de cumplimiento anual y avance hacia Meta 2027. |
 | `js/views/reports.js` | Renderiza los dos paquetes de descarga de un programa. |
 | `js/views/sidebar.js` | Renderiza el árbol de Ejes Rectores, Ejes Generales y programas. |
 | `server/app.js` | Configura Express, compresión, caché de estáticos, frontend y rutas REST. |
@@ -178,6 +180,7 @@ Inicio | Programas | Indicadores | Reportes
 - Programas presenta los 13 Ejes Generales y sus 40 programas agrupados por Rector, aunque no tengan indicadores.
 - Indicadores y Reportes limitan sus selectores a los programas que devolvieron indicadores.
 - Reportes genera por programa un ZIP de fichas técnicas y otro ZIP con un CSV histórico por indicador.
+- Metodología es una vista contextual independiente, accesible debajo de la tabla de Indicadores y sin botón en la navegación primaria.
 
 Programas muestra todos los grupos de Ejes Generales o solo el grupo del Rector seleccionado. Dentro del grupo, solo un Eje General puede permanecer desplegado; sus tarjetas se colocan en una columna izquierda y sus programas aparecen a la derecha. Cuando existe un filtro por Rector, la acción "Mostrar todos los Ejes Generales" restablece el directorio completo. Al seleccionar un programa, la aplicación activa Indicadores y abre su tabla.
 
@@ -201,6 +204,7 @@ El historial del navegador se sincroniza mediante `pushState`, `replaceState` y 
 ```text
 ?seccion=indicadores&programa=38&indicador=4
 ?seccion=reportes&programa=38
+?seccion=metodologia
 ```
 
 Los parámetros se validan primero contra `js/catalog.js` y, después de cargar la API, contra los indicadores disponibles. Un indicador inexistente se elimina de la ruta sin descartar su programa; un programa inexistente conserva la sección y muestra su selector.
@@ -245,7 +249,7 @@ La interfaz ya no contiene buscador ni tarjetas de resumen global.
 
 `filteredPrograms` conserva actualmente una copia completa de los programas cargados. El nombre se mantiene en el estado, aunque ya no existe filtrado por búsqueda.
 
-`activateSection()` cambia la vista primaria sin borrar `selectedProgramId`. Al entrar en Indicadores, Reportes o Programas reconstruye `selectedRector` y `selectedGeneral` desde el catálogo; en Programas también abre la agrupación correspondiente. Al entrar en Inicio limpia únicamente ese contexto visual.
+`activateSection()` cambia la vista primaria sin borrar `selectedProgramId` entre Inicio, Programas, Indicadores y Reportes. Al entrar en Indicadores, Reportes o Programas reconstruye `selectedRector` y `selectedGeneral` desde el catálogo; en Programas también abre la agrupación correspondiente. Al entrar en Inicio limpia únicamente ese contexto visual. Metodología es una vista genérica y elimina programa, indicador, Rector y Eje General de su estado y URL.
 
 `expandedProgramRector` conserva el Rector activo en Programas. Un valor `null` representa el directorio completo y la selección se incluye en el historial del navegador.
 
@@ -316,6 +320,7 @@ Al seleccionar un programa, `revealProgramInSidebar()` cierra las ramas previame
 | `renderMainContent()` | Selecciona el renderer correspondiente al nivel actual. |
 | `views/programs.js` | Genera Inicio, las filas de Rectores, sus paneles y el selector compartido. |
 | `views/indicators.js` | Genera tabla, filas, ficha, KPI y marcado anual/histórico. |
+| `views/methodology.js` | Genera la vista metodológica y su navegación de regreso a Indicadores. |
 | `components/historicChart.js` | Convierte el marcado histórico en una gráfica Chart.js y destruye instancias anteriores. |
 | `views/reports.js` | Presenta los dos paquetes ZIP disponibles para un programa. |
 | `views/sidebar.js` | Genera la navegación jerárquica lateral. |
@@ -325,8 +330,8 @@ La tabla de indicadores utiliza tres columnas y no requiere desplazamiento later
 Las fichas se construyen bajo demanda. Antes de abrir un indicador no se generan sus campos ni gráficas ocultas.
 
 1. Indicador.
-2. Último avance reportado, con año y valor.
-3. Meta 2027, expresada como porcentaje y barra de avance.
+2. Último resultado reportado, con año y valor.
+3. Avance hacia Meta 2027, expresado como porcentaje y barra.
 
 ## Eventos y acciones
 

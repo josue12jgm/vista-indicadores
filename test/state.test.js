@@ -75,6 +75,48 @@ test('conserva el programa entre pestañas y reconstruye su contexto donde se ne
     assert.equal(state.expandedProgramRector, null);
 });
 
+test('Metodología usa una ruta independiente y limpia el contexto del programa', () => {
+    const programs = [{
+        numero: 38,
+        ejeRector: 'Ejes Transversales',
+        ejeGeneral: 'Igualdad e Inclusión',
+        indicadores: [{ id: '4' }]
+    }];
+    const state = createAppState(programs);
+    state.selectedProgramId = 38;
+    state.selectedRector = 'Ejes Transversales';
+    state.selectedGeneral = 'Igualdad e Inclusión';
+    state.expandedIndicatorId = '4';
+
+    assert.equal(activateSection(state, 'metodologia'), true);
+    assert.equal(state.activeSection, 'metodologia');
+    assert.equal(state.viewLevel, 'metodologia');
+    assert.equal(state.selectedProgramId, null);
+    assert.equal(state.selectedRector, null);
+    assert.equal(state.selectedGeneral, null);
+    assert.equal(state.expandedIndicatorId, null);
+
+    const url = new URL(routeUrl(
+        'https://example.test/?origen=resumen&seccion=indicadores&programa=38&indicador=4',
+        routeSnapshot(state)
+    ));
+    assert.equal(url.searchParams.get('origen'), 'resumen');
+    assert.equal(url.searchParams.get('seccion'), 'metodologia');
+    assert.equal(url.searchParams.has('programa'), false);
+    assert.equal(url.searchParams.has('indicador'), false);
+});
+
+test('restaura Metodología desde la URL y descarta parámetros de contexto', () => {
+    const state = createAppState([{ numero: 38 }]);
+    restoreRoute(state, routeFromSearch('?seccion=metodologia&programa=38&indicador=4'));
+    reconcileRoute(state, [{ numero: 38 }], { validateIndicator: true });
+
+    assert.equal(state.activeSection, 'metodologia');
+    assert.equal(state.viewLevel, 'metodologia');
+    assert.equal(state.selectedProgramId, null);
+    assert.equal(state.expandedIndicatorId, null);
+});
+
 test('filtra el directorio solo por el Eje Rector seleccionado', () => {
     const programs = [
         { numero: 1, ejeRector: 'Rector 1', ejeGeneral: 'General 1' },

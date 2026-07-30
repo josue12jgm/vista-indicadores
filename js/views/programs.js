@@ -3,15 +3,20 @@ import { escapeHtml } from '../utils/format.js';
 import { getEjeTheme, themeStyle } from '../utils/theme.js';
 
 function renderStat(value, label) {
+    const loading = value === null;
+    const zeroClass = label === 'Indicadores' && value === 0 ? ' is-zero' : '';
+    const loadingClass = loading ? ' is-loading' : '';
+    const loadingAttribute = loading ? ' aria-busy="true"' : '';
+
     return `
-        <span class="r-stat">
-            <span class="r-stat-val">${value}</span>
+        <span class="r-stat${zeroClass}${loadingClass}"${loadingAttribute}>
+            <span class="r-stat-val">${loading ? '' : value}</span>
             <span class="r-stat-label">${label}</span>
         </span>`;
 }
 
 function indicatorCount(programs, loadStatus) {
-    if (loadStatus === 'loading') return '...';
+    if (loadStatus === 'loading') return null;
     if (loadStatus === 'error') return 'N/D';
     return getIndicators(programs).length;
 }
@@ -108,7 +113,6 @@ function renderGeneralCard({
                     ${renderStat(programs.length, 'Programas')}
                     ${renderStat(indicatorCount(programs, loadStatus), 'Indicadores')}
                 </span>
-                ${renderCardProgress(programs)}
             </span>
         </button>`;
 }
@@ -221,7 +225,7 @@ export function renderProgramPicker(
         <section class="program-picker ${animationClass}" aria-labelledby="${section}-heading">
             <div class="program-picker-copy">
                 <span class="section-kicker">${isReports ? 'Centro de descargas' : 'Seguimiento por programa'}</span>
-                <h2 id="${section}-heading">${isReports ? 'Reportes' : 'Indicadores'}</h2>
+                <h2 id="${section}-heading" tabindex="-1">${isReports ? 'Reportes' : 'Indicadores'}</h2>
                 <p>${isReports
             ? 'Selecciona un programa y descarga sus archivos en paquetes organizados.'
             : 'Selecciona un programa para consultar sus indicadores y fichas técnicas.'}</p>
@@ -294,7 +298,6 @@ export function renderHomeView({
                                 ${renderStat(groupPrograms.length, 'Programas')}
                                 ${renderStat(indicatorCount(groupPrograms, loadStatus), 'Indicadores')}
                             </span>
-                            ${renderCardProgress(groupPrograms)}
                         </span>
                     </button>`;
     }).join('')}

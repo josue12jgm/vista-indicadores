@@ -32,13 +32,22 @@ export function programDirectoryPrograms(state) {
 }
 
 export function activateSection(state, section) {
-    if (!['inicio', 'programas', 'indicadores', 'reportes'].includes(section)) return false;
+    if (!['inicio', 'programas', 'indicadores', 'reportes', 'metodologia'].includes(section)) return false;
 
     state.activeSection = section;
     state.expandedIndicatorId = null;
 
     if (section === 'inicio') {
         state.viewLevel = 'rectores';
+        state.selectedRector = null;
+        state.selectedGeneral = null;
+        state.expandedProgramRector = null;
+        return true;
+    }
+
+    if (section === 'metodologia') {
+        state.viewLevel = 'metodologia';
+        state.selectedProgramId = null;
         state.selectedRector = null;
         state.selectedGeneral = null;
         state.expandedProgramRector = null;
@@ -119,7 +128,9 @@ export function routeFromSearch(search = '') {
         activeSection,
         viewLevel: activeSection === 'programas'
             ? (selectedGeneral ? 'programas' : 'generales')
-            : (activeSection === 'inicio' ? 'rectores' : 'indicadores'),
+            : (activeSection === 'inicio'
+                ? 'rectores'
+                : (activeSection === 'metodologia' ? 'metodologia' : 'indicadores')),
         selectedRector,
         selectedGeneral,
         selectedProgramId: params.get('programa'),
@@ -131,7 +142,7 @@ export function routeFromSearch(search = '') {
 export function routeUrl(currentHref, route) {
     const url = new URL(currentHref);
     const params = url.searchParams;
-    const section = ['inicio', 'programas', 'indicadores', 'reportes'].includes(route.activeSection)
+    const section = ['inicio', 'programas', 'indicadores', 'reportes', 'metodologia'].includes(route.activeSection)
         ? route.activeSection
         : 'inicio';
 
@@ -161,10 +172,10 @@ export function routeUrl(currentHref, route) {
 }
 
 export function restoreRoute(state, route) {
-    state.activeSection = ['inicio', 'programas', 'indicadores', 'reportes'].includes(route.activeSection)
+    state.activeSection = ['inicio', 'programas', 'indicadores', 'reportes', 'metodologia'].includes(route.activeSection)
         ? route.activeSection
         : 'inicio';
-    state.viewLevel = ['rectores', 'generales', 'programas', 'indicadores'].includes(route.viewLevel)
+    state.viewLevel = ['rectores', 'generales', 'programas', 'indicadores', 'metodologia'].includes(route.viewLevel)
         ? route.viewLevel
         : 'rectores';
     state.selectedRector = route.selectedRector || null;
@@ -187,6 +198,16 @@ export function reconcileRoute(state, programs, { validateIndicator = false } = 
 
     if (state.activeSection === 'inicio') {
         state.viewLevel = 'rectores';
+        state.selectedRector = null;
+        state.selectedGeneral = null;
+        state.expandedProgramRector = null;
+        state.expandedIndicatorId = null;
+        return;
+    }
+
+    if (state.activeSection === 'metodologia') {
+        state.viewLevel = 'metodologia';
+        state.selectedProgramId = null;
         state.selectedRector = null;
         state.selectedGeneral = null;
         state.expandedProgramRector = null;

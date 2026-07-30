@@ -1,0 +1,116 @@
+const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v1';
+const PROGRAM_CACHE_VERSION = 1;
+export const PROGRAM_CACHE_MAX_AGE_MS = 60 * 60 * 1000;
+
+function defaultStorage() {
+    try {
+        return globalThis.localStorage;
+    } catch {
+        return null;
+    }
+}
+
+function resolveStorage(options) {
+    return Object.hasOwn(options, 'storage') ? options.storage : defaultStorage();
+}
+
+function validCachedPrograms(programs) {
+    if (!Array.isArray(programs)) return false;
+
+    const programNumbers = new Set();
+    return programs.every(program => {
+        if (
+            !program
+            || typeof program !== 'object'
+            || Array.isArray(program)
+            || !Number.isInteger(program.numero)
+            || program.numero <= 0
+            || programNumbers.has(program.numero)
+            || !Number.isInteger(program.numeroIndicadores)
+            || program.numeroIndicadores < 0
+            || !Array.isArray(program.indicadores)
+        ) return false;
+
+        programNumbers.add(program.numero);
+        const indicatorIds = new Set();
+        return program.indicadores.every(indicator => {
+            const id = typeof indicator?.id === 'string' ? indicator.id.trim() : '';
+            if (
+                !id
+                || indicatorIds.has(id)
+                || typeof indicator.nombre !== 'string'
+                || !indicator.nombre.trim()
+                || !Array.isArray(indicator.historico)
+                || !indicator.historico.every(point => point && typeof point === 'object' && !Array.isArray(point))
+            ) return false;
+
+            indicatorIds.add(id);
+            return true;
+        });
+    });
+}
+
+export function readProgramsCache(options = {}) {
+    const storage = resolveStorage(options);
+    const now = options.now ?? Date.now();
+    const maxAgeMs = options.maxAgeMs ?? PROGRAM_CACHE_MAX_AGE_MS;
+    if (!storage) return null;
+
+    try {
+        const serialized = storage.getItem(PROGRAM_CACHE_KEY);
+        if (!serialized) return null;
+
+        const cached = JSON.parse(serialized);
+        const age = now - cached.savedAt;
+        if (
+            cached.version !== PROGRAM_CACHE_VERSION
+            || !Number.isFinite(cached.savedAt)
+            || age < 0
+            || age > maxAgeMs
+            || !validCachedPrograms(cached.programs)
+        ) {
+            storage.removeItem(PROGRAM_CACHE_KEY);
+            return null;
+        }
+
+        return {
+            programs: cached.programs,
+            savedAt: cached.savedAt
+        };
+    } catch {
+        try {
+            storage.removeItem(PROGRAM_CACHE_KEY);
+        } catch {
+            // Ignore storage failures and continue without cached data.
+        }
+        return null;
+    }
+}
+
+export function writeProgramsCache(programs, options = {}) {
+    const storage = resolveStorage(options);
+    const now = options.now ?? Date.now();
+    if (!storage || !Array.isArray(programs)) return false;
+
+    try {
+        storage.setItem(PROGRAM_CACHE_KEY, JSON.stringify({
+            version: PROGRAM_CACHE_VERSION,
+            savedAt: now,
+            programs
+        }));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export function clearProgramsCache(options = {}) {
+    const storage = resolveStorage(options);
+    if (!storage) return;
+
+    try {
+        storage.removeItem(PROGRAM_CACHE_KEY);
+    } catch {
+        // Storage can be unavailable in privacy-restricted browser contexts.
+    }
+}

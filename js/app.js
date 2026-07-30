@@ -6,6 +6,7 @@ import { createHistoricChart } from './components/historicChart.js';
 import { INDICATORS_API_BASE_URL } from './config.js';
 import { createIndicatorController } from './controllers/indicatorController.js';
 import { createReportController } from './controllers/reportController.js';
+import { clearProgramsCache, readProgramsCache, writeProgramsCache } from './services/programCache.js';
 import { escapeHtml, formatValue } from './utils/format.js';
 import { createThemeByRector, getEjeTheme as getTheme, getShortRectorLabel as getShortThemeLabel, themeStyle as getThemeStyle } from './utils/theme.js';
 import {
@@ -27,6 +28,7 @@ import {
     renderHistoricChart,
     renderIndicatorsView
 } from './views/indicators.js';
+import { renderMethodologyView } from './views/methodology.js';
 import {
     renderHomeView,
     renderProgramPicker as renderProgramPickerView,
@@ -97,11 +99,19 @@ async function init() {
     ui.sidebarCollapse = document.getElementById('sidebar-collapse');
     ui.sidebarBackdrop = document.getElementById('sidebar-backdrop');
 
-    programsData = mergeCatalogWithPrograms(programCatalog, []);
+    let cachedPrograms = readProgramsCache();
+    try {
+        programsData = mergeCatalogWithPrograms(programCatalog, cachedPrograms?.programs || []);
+    } catch {
+        clearProgramsCache();
+        cachedPrograms = null;
+        programsData = mergeCatalogWithPrograms(programCatalog, []);
+    }
+    indicatorLoadStatus = cachedPrograms ? 'loaded' : 'loading';
     themeByRector = createThemeByRector(programsData);
     state = createAppState(programsData);
     restoreRoute(state, routeFromSearch(window.location.search));
-    reconcileRoute(state, programsData);
+    reconcileRoute(state, programsData, { validateIndicator: Boolean(cachedPrograms) });
     revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
 
     ui.sidebarToggle.addEventListener('click', () => setSidebarOpen(true));
@@ -115,15 +125,22 @@ async function init() {
 
     try {
         const apiPrograms = await loadProgramsWithIndicators({ baseUrl: INDICATORS_API_BASE_URL });
+        writeProgramsCache(apiPrograms);
         programsData = mergeCatalogWithPrograms(programCatalog, apiPrograms);
         themeByRector = createThemeByRector(programsData);
         state.filteredPrograms = [...programsData];
         indicatorLoadStatus = 'loaded';
+        indicatorLoadMessage = '';
         reconcileRoute(state, programsData, { validateIndicator: true });
         revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
     } catch (error) {
-        indicatorLoadStatus = 'error';
-        indicatorLoadMessage = error.message || 'Verifica que el servidor de indicadores esté disponible.';
+        if (cachedPrograms) {
+            const savedAt = new Date(cachedPrograms.savedAt).toLocaleString('es-MX');
+            indicatorLoadMessage = `No fue posible actualizar los indicadores. Se muestran los datos guardados del ${savedAt}.`;
+        } else {
+            indicatorLoadStatus = 'error';
+            indicatorLoadMessage = error.message || 'Verifica que el servidor de indicadores esté disponible.';
+        }
     }
 
     renderAll(false);
@@ -274,12 +291,21 @@ function commitNavigation(animate = true) {
 }
 
 function selectSection(section) {
+    const previousSection = state.activeSection;
     if (!activateSection(state, section)) return;
 
     setSidebarOpen(false);
     commitNavigation();
 
-    if (section === 'programas' && state.selectedProgramId) {
+    if (section === 'metodologia') {
+        window.requestAnimationFrame(() => {
+            document.getElementById('methodology-heading')?.focus({ preventScroll: true });
+        });
+    } else if (previousSection === 'metodologia' && section === 'indicadores') {
+        window.requestAnimationFrame(() => {
+            document.getElementById('indicadores-heading')?.focus({ preventScroll: true });
+        });
+    } else if (section === 'programas' && state.selectedProgramId) {
         window.requestAnimationFrame(focusSelectedProgram);
     }
 }
@@ -421,19 +447,24 @@ function renderMainContent(animate = true) {
         else renderProgramSelection('indicadores', animate);
     } else if (state.activeSection === 'reportes') {
         renderReportes(animate);
+    } else if (state.activeSection === 'metodologia') {
+        ui.mainContent.innerHTML = renderMethodologyView(animate);
     } else {
         renderRectores(state.filteredPrograms, animate);
     }
 
-    if (indicatorLoadStatus !== 'loaded') {
+    if (state.activeSection !== 'metodologia' && (indicatorLoadStatus !== 'loaded' || indicatorLoadMessage)) {
         ui.mainContent.insertAdjacentHTML('afterbegin', renderIndicatorLoadNotice());
     }
 }
 
 function renderIndicatorLoadNotice() {
     const failed = indicatorLoadStatus === 'error';
-    const title = failed ? 'Indicadores no disponibles' : 'Cargando indicadores';
-    const message = failed
+    const cached = indicatorLoadStatus === 'loaded';
+    const title = failed
+        ? 'Indicadores no disponibles'
+        : cached ? 'Datos guardados' : 'Cargando indicadores';
+    const message = failed || cached
         ? indicatorLoadMessage
         : 'Consultando los programas e indicadores disponibles.';
 

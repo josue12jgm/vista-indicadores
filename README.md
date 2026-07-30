@@ -137,6 +137,7 @@ La sección y el contenido visible se reflejan en parámetros de la URL:
 ?seccion=programas&rector=Ejes+Transversales&general=Igualdad+e+Inclusión
 ?seccion=indicadores&programa=38&indicador=4
 ?seccion=reportes&programa=38
+?seccion=metodologia
 ```
 
 Al recargar, la aplicación restaura la sección, el programa, el Eje General abierto y el indicador expandido. Los parámetros se validan contra el catálogo y los datos cargados; las referencias inexistentes se descartan sin impedir el resto de la navegación. Atrás y Adelante leen la URL como fuente de verdad.
@@ -290,7 +291,7 @@ Avance Meta 2027 =
     [1 - |Resultado anual - Linea base| / max(|Linea base|, 1)] x 100
 ```
 
-Para los indicadores constantes, la implementación mide la desviación respecto a la línea base.
+Para los indicadores constantes, la implementación mide la desviación respecto a la línea base. La Meta 2027 debe estar informada para habilitar el cálculo, aunque no interviene en la expresión técnica vigente.
 
 ### Normalización de los avances
 
@@ -321,14 +322,14 @@ La clasificación se realiza con el avance anual calculado antes de presentarlo.
 | Campo | Uso actual |
 | --- | --- |
 | `historico` ordenado | Gráficas, selección de periodos, descarga CSV y determinación del último resultado. |
-| `resultadoAnual` | Último avance reportado, resumen técnico, fichas y cálculos. |
+| `resultadoAnual` | Último resultado reportado, resumen técnico, fichas y cálculos. |
 | `metaAnual` | Cumplimiento anual, comparación anual y fichas. |
 | `baseAnual` | Se conserva en los datos normalizados, pero no se consume directamente en la interfaz. |
 | `avanceProgramado` | Semáforo, promedios de las tarjetas y fichas descargables. |
 | `avanceMeta` | Columna y barra de avance hacia Meta 2027 y fichas descargables. |
 | `semaforo` | Color y clasificación del cumplimiento anual. |
 
-En las tarjetas de Ejes Rectores, Ejes Generales y Programas, el valor denominado **Avance** es el promedio de `avanceProgramado` de los indicadores que cuentan con un valor calculable. Los indicadores sin dato no participan en ese promedio.
+En las tarjetas de Programas, el valor denominado **Avance** es el promedio de `avanceProgramado` de los indicadores que cuentan con un valor calculable. Los indicadores sin dato no participan en ese promedio. Las tarjetas de Ejes Rectores y Ejes Generales muestran únicamente sus conteos.
 
 En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utiliza `avanceMeta`. Al abrir el resumen técnico de un indicador y seleccionar un periodo histórico, el cumplimiento anual y el semáforo se recalculan para ese año con su valor programado y su resultado observado.
 

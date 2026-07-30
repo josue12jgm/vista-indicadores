@@ -327,7 +327,7 @@
 .rector-eyebrow {
     margin-bottom: 5px;
     color: var(--theme-color);
-    font-size: .64rem;
+    font-size: .75rem;
     font-weight: 800;
     letter-spacing: .02em
 }
@@ -336,7 +336,7 @@
     position: relative;
     z-index: 1;
     color: #000;
-    font-size: clamp(.86rem, .8vw, .98rem);
+    font-size: clamp(1rem, .95vw, 1.125rem);
     font-weight: 750;
     line-height: 1.28;
     overflow-wrap: normal;
@@ -353,7 +353,7 @@
     padding: 0 18px 16px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 14px;
     margin-top: auto
 }
@@ -683,6 +683,10 @@
     margin-top: auto
 }
 
+.card-general .compact-card-bottom {
+    justify-content: flex-end
+}
+
 .card-eyebrow,
 .prog-number {
     margin-bottom: 5px;
@@ -709,6 +713,14 @@
     text-wrap: balance
 }
 
+.card-general .card-eyebrow {
+    font-size: .75rem
+}
+
+.card-general .gen-name {
+    font-size: clamp(1rem, .95vw, 1.125rem)
+}
+
 .card-general .card-stats .r-stat+.r-stat {
     border-left-color: color-mix(in srgb, var(--theme-color) 20%, transparent)
 }
@@ -726,6 +738,14 @@
     color: var(--text-secondary);
     font-size: .59rem;
     font-weight: 650
+}
+
+.r-stat.is-zero .r-stat-val {
+    color: var(--text-muted)
+}
+
+.r-stat.is-loading .r-stat-val {
+    min-height: 1em
 }
 
 .card-general .card-progress,
@@ -848,6 +868,309 @@
     max-width: 480px;
     font-size: .8rem;
     line-height: 1.55
+}
+
+.methodology-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: linear-gradient(135deg, var(--bg-surface), var(--bg-subtle));
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--sira-blue);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-xs)
+}
+
+.methodology-entry>div {
+    min-width: 0
+}
+
+.methodology-entry h3 {
+    margin-top: 0;
+    color: var(--sira-navy);
+    font-size: 1rem;
+    line-height: 1.35
+}
+
+.methodology-entry p {
+    max-width: 700px;
+    margin-top: 3px;
+    color: var(--text-secondary);
+    font-size: .78rem;
+    line-height: 1.55
+}
+
+.methodology-entry button {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 9px 15px;
+    color: white;
+    background: var(--sira-blue-deep);
+    border: 1px solid var(--sira-blue-deep);
+    border-radius: var(--r-md);
+    cursor: pointer;
+    font: inherit;
+    font-size: .72rem;
+    font-weight: 750;
+    transition: var(--transition)
+}
+
+.methodology-entry button:hover {
+    color: var(--sira-blue-deep);
+    background: white
+}
+
+.methodology-page {
+    display: grid;
+    gap: 18px
+}
+
+.methodology-hero {
+    color: var(--text-primary)
+}
+
+.methodology-hero h2 {
+    margin-top: 4px;
+    color: var(--sira-navy);
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+    line-height: 1.2
+}
+
+.methodology-hero p {
+    max-width: 700px;
+    margin-top: 8px;
+    color: var(--text-secondary);
+    font-size: .86rem;
+    line-height: 1.6
+}
+
+.methodology-notice {
+    padding: 16px 18px;
+    color: var(--petroleum-deep);
+    background: #F2F8FB;
+    border: 1px solid #CFE3ED;
+    border-radius: var(--r-md)
+}
+
+.methodology-notice strong {
+    display: block;
+    font-size: .78rem
+}
+
+.methodology-notice p {
+    margin-top: 4px;
+    font-size: .75rem;
+    line-height: 1.55
+}
+
+.methodology-section {
+    padding: 22px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-xs)
+}
+
+.methodology-section-heading {
+    margin-bottom: 16px
+}
+
+.methodology-section-heading>span {
+    color: var(--sira-blue-deep);
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase
+}
+
+.methodology-section-heading h3 {
+    margin-top: 3px;
+    color: var(--sira-navy);
+    font-size: 1.05rem;
+    line-height: 1.35
+}
+
+.methodology-section-heading p {
+    max-width: 760px;
+    margin-top: 5px;
+    color: var(--text-secondary);
+    font-size: .78rem;
+    line-height: 1.55
+}
+
+.methodology-variables {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px
+}
+
+.methodology-variables>div {
+    min-width: 0;
+    padding: 14px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--r-md)
+}
+
+.methodology-variables dt {
+    color: var(--sira-blue-deep);
+    font-size: 1.05rem;
+    font-weight: 850
+}
+
+.methodology-variables dd {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: .72rem;
+    line-height: 1.4
+}
+
+.methodology-formula-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px
+}
+
+.methodology-formula-card {
+    --formula-color: var(--sira-blue-deep);
+    min-width: 0;
+    padding: 16px;
+    background: color-mix(in srgb, var(--formula-color) 5%, white);
+    border: 1px solid color-mix(in srgb, var(--formula-color) 24%, var(--border));
+    border-top: 3px solid var(--formula-color);
+    border-radius: var(--r-md)
+}
+
+.methodology-formula-card.is-ascending {
+    --formula-color: var(--sira-blue-deep)
+}
+
+.methodology-formula-card.is-descending {
+    --formula-color: var(--sira-orange)
+}
+
+.methodology-formula-card.is-constant {
+    --formula-color: var(--sira-graphite)
+}
+
+.methodology-formula-card>span {
+    color: color-mix(in srgb, var(--formula-color) 78%, black);
+    font-size: .78rem;
+    font-weight: 800
+}
+
+.methodology-formula-card p {
+    min-height: 42px;
+    margin-top: 6px;
+    color: var(--text-secondary);
+    font-size: .7rem;
+    line-height: 1.45
+}
+
+.methodology-formula-card code {
+    display: block;
+    margin-top: 12px;
+    padding: 10px;
+    overflow-wrap: anywhere;
+    color: color-mix(in srgb, var(--formula-color) 78%, black);
+    background: color-mix(in srgb, var(--formula-color) 13%, white);
+    border-radius: var(--r-sm);
+    font-size: .9rem;
+    font-weight: 750;
+    line-height: 1.5;
+    white-space: normal
+}
+
+.methodology-example {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 14px;
+    padding: 12px 14px;
+    color: var(--text-secondary);
+    background: white;
+    border: 1px dashed #B9CBD6;
+    border-radius: var(--r-md);
+    font-size: .71rem
+}
+
+.methodology-example strong,
+.methodology-example-result {
+    color: var(--sira-navy);
+    font-weight: 800
+}
+
+.methodology-rules ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 28px;
+    padding-left: 18px;
+    color: var(--text-secondary);
+    font-size: .75rem;
+    line-height: 1.55
+}
+
+.methodology-rules li::marker {
+    color: var(--sira-blue)
+}
+
+.methodology-status-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px
+}
+
+.methodology-status {
+    --status-dot: var(--sem-gray);
+    display: grid;
+    gap: 4px;
+    padding: 13px 14px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--sem-gray);
+    border-radius: var(--r-md)
+}
+
+.methodology-status strong {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-primary);
+    font-size: .76rem
+}
+
+.methodology-status strong::before {
+    content: "";
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+    background: var(--status-dot);
+    border-radius: 50%
+}
+
+.methodology-status span {
+    color: var(--text-secondary);
+    font-size: .68rem;
+    line-height: 1.4
+}
+
+.methodology-status.status-red {
+    --status-dot: var(--sem-red);
+    border-left-color: var(--sem-red)
+}
+
+.methodology-status.status-yellow {
+    --status-dot: var(--sem-yellow);
+    border-left-color: var(--sem-yellow)
+}
+
+.methodology-status.status-green {
+    --status-dot: var(--sem-green);
+    border-left-color: var(--sem-green)
 }
 
 .program-title-box {
@@ -1708,6 +2031,19 @@ tbody td {
         gap: 18px
     }
 
+    .methodology-variables,
+    .methodology-status-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .methodology-formula-grid {
+        grid-template-columns: 1fr
+    }
+
+    .methodology-formula-card p {
+        min-height: 0
+    }
+
 }
 
 @media(max-width:768px) {
@@ -1744,6 +2080,15 @@ tbody td {
     .program-picker,
     .report-panel {
         padding: 18px
+    }
+
+    .methodology-entry {
+        align-items: stretch;
+        flex-direction: column
+    }
+
+    .methodology-rules ul {
+        grid-template-columns: 1fr
     }
 
     .report-package-grid {
@@ -1864,6 +2209,28 @@ tbody td {
     .program-picker,
     .report-panel {
         padding: 15px
+    }
+
+    .methodology-section {
+        padding: 16px
+    }
+
+    .methodology-entry {
+        padding: 14px 16px
+    }
+
+    .methodology-entry button {
+        width: 100%
+    }
+
+    .methodology-variables,
+    .methodology-status-grid {
+        grid-template-columns: 1fr
+    }
+
+    .methodology-example {
+        align-items: flex-start;
+        flex-direction: column
     }
 
     .report-program-header {

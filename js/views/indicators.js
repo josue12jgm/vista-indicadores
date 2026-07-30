@@ -234,7 +234,7 @@ function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
                             ${renderField('Unidad', indicator.unidad ?? 'Valor')}
                             ${renderField('Línea base', formatIndicatorValue(indicator.lineaBase, indicator))}
                             ${renderField('Meta 2027', formatIndicatorValue(indicator.meta2027, indicator))}
-                            ${renderField('Fórmula', indicator.formula, false, 'mono')}
+                            ${renderField('Fórmula del indicador', indicator.formula, false, 'mono')}
                             ${renderField('Dependencia responsable', formatDependency(indicator.dependencia))}
                             <div class="ficha-download-field">
                                 <button type="button" class="btn-download-ficha" data-action="download-ficha" data-id="${escapeHtml(indicator.id)}">
@@ -334,12 +334,21 @@ export function renderIndicatorsView({
                     <thead>
                         <tr>
                             <th scope="col">Indicador</th>
-                            <th scope="col">Último avance reportado</th>
-                            <th scope="col">Meta 2027</th>
+                            <th scope="col">Último resultado reportado</th>
+                            <th scope="col">Avance hacia Meta 2027</th>
                         </tr>
                     </thead>
                     <tbody>${renderIndicatorRows(indicators, context)}</tbody>
                 </table>
             </div>
+        </section>
+        <section class="methodology-entry ${animationClass}" aria-labelledby="methodology-entry-heading">
+            <div>
+                <h3 id="methodology-entry-heading">¿Cómo se obtienen los porcentajes de avance?</h3>
+                <p>Consulta las fórmulas de cumplimiento anual, avance hacia Meta 2027 y los umbrales del semáforo.</p>
+            </div>
+            <button type="button" data-action="select-section" data-section="metodologia">
+                Consultar metodología
+            </button>
         </section>`;
 }
