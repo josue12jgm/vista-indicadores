@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 const DEFAULT_UPSTREAM_BASE_URL = 'https://sira.iplanay.gob.mx';
-const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
+const DEFAULT_CACHE_TTL_MS = 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 10000;
 const MAX_CACHE_ENTRIES = 64;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;

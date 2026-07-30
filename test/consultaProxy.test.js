@@ -19,7 +19,7 @@ async function withServer(router, callback) {
     }
 }
 
-test('el proxy consulta las rutas oficiales y reutiliza la respuesta durante cinco minutos', async () => {
+test('el proxy consulta las rutas oficiales y reutiliza la respuesta durante un minuto', async () => {
     const requests = [];
     let currentTime = 1000;
     const router = createConsultaRouter({
@@ -41,7 +41,7 @@ test('el proxy consulta las rutas oficiales y reutiliza la respuesta durante cin
             'https://sira.iplanay.gob.mx/api/consulta/programas?con_indicadores=1'
         ]);
 
-        currentTime += 5 * 60 * 1000 + 1;
+        currentTime += 60 * 1000 + 1;
         await fetch(`${baseUrl}/api/consulta/programas?con_indicadores=1`);
         assert.equal(requests.length, 2);
     });

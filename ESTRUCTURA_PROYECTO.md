@@ -154,7 +154,7 @@ flowchart LR
 - Exponer un endpoint de salud.
 - Registrar las rutas REST incluidas en el repositorio.
 - Reenviar las consultas de producción a SIRA sin exponer un proxy abierto.
-- Cachear respuestas del upstream durante cinco minutos y deduplicar solicitudes simultáneas.
+- Cachear respuestas del upstream durante un minuto y deduplicar solicitudes simultáneas.
 - Comprimir respuestas HTTP y cachear recursos estáticos durante una hora.
 
 ### API de datos

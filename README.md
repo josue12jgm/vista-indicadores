@@ -77,7 +77,7 @@ GET /api/consulta/programas
 GET /api/consulta/programa/{numero}/indicadores
 ```
 
-Express reenvía esas solicitudes a `https://sira.iplanay.gob.mx`. El upstream puede cambiarse con `SIRA_API_BASE_URL`. El proxy evita restricciones CORS en localhost y Render, valida las rutas y reutiliza respuestas exitosas durante cinco minutos.
+Express reenvía esas solicitudes a `https://sira.iplanay.gob.mx`. El upstream puede cambiarse con `SIRA_API_BASE_URL`. El proxy evita restricciones CORS en localhost y Render, valida las rutas y reutiliza respuestas exitosas durante un minuto.
 
 `js/api.js` controla la petición HTTP y aplica las siguientes reglas:
 
@@ -352,7 +352,7 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 | `js/utils/collections.js` | Calcula promedios de avance para las tarjetas. |
 | `js/services/fichaService.js` | Descarga fichas oficiales o genera una alternativa local. |
 | `server/app.js` | Configura Express, las rutas REST y los archivos estáticos. |
-| `server/routes/consulta.routes.js` | Valida y reenvía consultas a SIRA con timeout y caché de cinco minutos. |
+| `server/routes/consulta.routes.js` | Valida y reenvía consultas a SIRA con timeout y caché de un minuto. |
 
 La descripción detallada de la arquitectura y del resto de los archivos se encuentra en [`ESTRUCTURA_PROYECTO.md`](./ESTRUCTURA_PROYECTO.md).
 
