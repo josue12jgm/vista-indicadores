@@ -30,6 +30,8 @@ const program = {
         avanceProgramado: '87.5',
         sentido: 'Ascendente',
         semaforo: 'yellow',
+        fichaTecnica: false,
+        fichaUrl: null,
         dependencia: {
             nombre: 'Instituto de prueba',
             siglas: 'IP'
@@ -69,6 +71,10 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.match(html, /class="methodology-entry-link" href="\?seccion=metodologia"/);
     assert.doesNotMatch(html, /methodology-entry-button/);
     assert.match(html, /class="action-button action-button--secondary action-button--themed btn-download-ficha"/);
+    assert.match(html, /El indicador no cuenta con ficha técnica\./);
+    assert.match(html, /role="alert" hidden/);
+    assert.match(html, /data-action="close-missing-ficha-alert"/);
+    assert.match(html, /aria-label="Cerrar alerta"[^>]*><span aria-hidden="true">×<\/span>/);
     assert.doesNotMatch(html, /Criterios de cálculo/);
     assert.ok(html.indexOf('Dependencia responsable') < html.indexOf('Descargar ficha técnica'));
     assert.match(html, /aria-pressed="true">Anual/);
@@ -92,6 +98,7 @@ test('la comparación anual incluye el nombre del indicador en su título', () =
 
     assert.match(html, /Comparación anual - Indicador de prueba/);
     assert.match(html, /aria-label="Comparación anual - Indicador de prueba:/);
+    assert.doesNotMatch(html, /annual-chart-direction/);
 });
 
 test('la interfaz separa miles sin aplicar agrupación a los años', () => {
@@ -160,6 +167,8 @@ test('la vista de reportes representa ambos paquetes de forma independiente', ()
     assert.match(html, /data-type="csv"/);
     assert.match(html, /Descargar paquete de fichas/);
     assert.match(html, /Descargar paquete CSV/);
+    assert.match(html, /0 archivos disponibles/);
+    assert.match(html, /data-type="fichas"\s+disabled/);
     assert.equal((html.match(/class="action-button action-button--primary btn-report-download"/g) || []).length, 2);
     assert.doesNotMatch(html, /data-section="metodologia"/);
 });

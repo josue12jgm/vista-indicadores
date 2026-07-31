@@ -1632,7 +1632,33 @@ tbody td {
 .ficha-download-field {
     grid-column: 2;
     display: flex;
-    align-items: flex-start
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px
+}
+
+.ficha-download-alert {
+    display: flex;
+    width: 100%;
+    padding: 10px 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--petroleum-mid);
+    background: color-mix(in srgb, var(--theme-color) 7%, white);
+    border: 1px solid var(--theme-border);
+    border-radius: var(--r-sm);
+    font-size: .72rem;
+    font-weight: 650;
+    line-height: 1.4
+}
+
+.ficha-download-alert[hidden] {
+    display: none
+}
+
+.ficha-download-alert-close {
+    flex: 0 0 auto
 }
 
 .btn-download-ficha .material-symbols-outlined {
@@ -1748,6 +1774,7 @@ tbody td {
     border-radius: var(--r-full);
     background: white;
     padding: 0 10px;
+    font: inherit;
     font-size: .7rem;
     font-weight: 800
 }
@@ -1780,14 +1807,6 @@ tbody td {
     background: var(--bg-surface);
     border: 1px solid var(--border-light);
     border-radius: var(--r-md)
-}
-
-.annual-chart-direction {
-    margin: -4px 0 0;
-    color: var(--text-secondary);
-    font-size: .78rem;
-    font-weight: 700;
-    text-align: center
 }
 
 .history-chart {
@@ -2110,6 +2129,15 @@ tbody td {
 
     .ficha-download-field {
         grid-column: 1
+    }
+
+    .ficha-download-alert {
+        align-items: stretch;
+        flex-direction: column
+    }
+
+    .ficha-download-alert-close {
+        align-self: flex-end
     }
 
     .chart-head-row {

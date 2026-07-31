@@ -16,9 +16,30 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
         );
     }
 
+    function showMissingFichaAlert(id) {
+        const alert = document.getElementById(`missing-ficha-alert-${id}`);
+        if (!alert) return;
+
+        alert.hidden = false;
+        alert.querySelector('[data-action="close-missing-ficha-alert"]')?.focus();
+    }
+
+    function closeMissingFichaAlert(id) {
+        const alert = document.getElementById(`missing-ficha-alert-${id}`);
+        if (alert) alert.hidden = true;
+        document.getElementById(`ficha-${id}`)
+            ?.querySelector('[data-action="download-ficha"]')
+            ?.focus();
+    }
+
     async function downloadFicha(id) {
         const { program, indicator } = findIndicator(id);
         if (!program || !indicator) return;
+
+        if (!indicator.fichaTecnica || !indicator.fichaUrl) {
+            showMissingFichaAlert(id);
+            return;
+        }
 
         const button = document.getElementById(`ficha-${id}`)?.querySelector('[data-action="download-ficha"]');
         const label = button?.querySelector('.btn-download-label');
@@ -31,12 +52,8 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
         if (label) label.textContent = 'Descargando...';
 
         try {
-            if (indicator.fichaTecnica && indicator.fichaUrl) {
-                const file = await fetchOfficialFicha(indicator, apiBaseUrl);
-                downloadBlob(file.blob, fichaFileName(indicator.nombre, file.extension));
-            } else {
-                downloadGeneratedFicha(program, indicator);
-            }
+            const file = await fetchOfficialFicha(indicator, apiBaseUrl);
+            downloadBlob(file.blob, fichaFileName(indicator.nombre, file.extension));
         } catch (error) {
             console.error('No se pudo descargar la ficha oficial; se generará la ficha local.', error);
             downloadGeneratedFicha(program, indicator);
@@ -60,5 +77,5 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
         downloadBlob(blob, historyCsvFileName(indicator.nombre));
     }
 
-    return { downloadFicha, downloadHistoryCsv };
+    return { closeMissingFichaAlert, downloadFicha, downloadHistoryCsv };
 }

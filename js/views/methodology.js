@@ -4,7 +4,6 @@ export function renderMethodologyView(animate = true) {
     return `
         <section class="methodology-page ${animationClass}" aria-labelledby="methodology-heading">
             <header class="methodology-hero">
-                <span class="section-kicker">Referencia técnica</span>
                 <h2 id="methodology-heading" tabindex="-1">Metodología de cálculo</h2>
                 <p>Consulta cómo se obtienen el cumplimiento anual y el avance hacia la Meta 2027.</p>
             </header>

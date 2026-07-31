@@ -94,17 +94,17 @@ vista indicadores/
 | `js/data.js` | Contiene la fuente demostrativa utilizada por la API incluida en este repositorio. |
 | `js/components/annualChart.js` | Administra la gráfica horizontal de comparación anual en Chart.js. |
 | `js/components/historicChart.js` | Administra el montaje, actualización y destrucción de la gráfica histórica en Chart.js. |
-| `js/controllers/indicatorController.js` | Coordina las descargas de fichas técnicas e históricos CSV. |
+| `js/controllers/indicatorController.js` | Coordina las descargas individuales, la alerta de ficha ausente y los históricos CSV. |
 | `js/controllers/reportController.js` | Coordina el estado y las interacciones de los paquetes ZIP. |
 | `js/services/downloadService.js` | Centraliza la descarga en navegador de objetos `Blob`. |
 | `js/services/fichaService.js` | Obtiene fichas oficiales y genera la alternativa HTML local. |
 | `js/services/programCache.js` | Conserva durante una hora la última carga válida y descarta datos persistidos vencidos o incompatibles. |
-| `js/services/reportPackageService.js` | Construye paquetes ZIP sin depender del DOM ni de la vista. |
+| `js/services/reportPackageService.js` | Construye paquetes ZIP con fichas oficiales descargadas correctamente o históricos CSV. |
 | `js/utils/collections.js` | Agrupa programas e indicadores y calcula promedios de avance utilizados por las tarjetas jerárquicas. |
 | `js/utils/csv.js` | Genera la descarga CSV de las series históricas y nombres de archivo seguros. |
 | `js/utils/format.js` | Escapa HTML, normaliza texto y formatea valores y porcentajes. |
 | `js/utils/indicatorMetrics.js` | Centraliza el avance anual, avance hacia Meta 2027, normalización de nulos y semáforo. |
-| `js/utils/reportPackages.js` | Selecciona históricos exportables, agrega CSV a archivos ZIP y genera nombres de paquete. |
+| `js/utils/reportPackages.js` | Selecciona históricos y fichas oficiales exportables, agrega CSV y genera nombres de paquete. |
 | `js/utils/theme.js` | Define y asigna los cinco temas de color correspondientes a los Ejes Rectores. |
 | `js/views/programs.js` | Renderiza Inicio, el directorio de Programas y el selector compartido. |
 | `js/views/indicators.js` | Renderiza tabla, ficha, KPI y marcado de las gráficas de Indicadores. |
@@ -182,7 +182,7 @@ Inicio | Programas | Indicadores | Reportes
 - Inicio presenta los cinco Ejes Rectores; al seleccionar uno, Programas muestra únicamente sus Ejes Generales.
 - Programas presenta los 13 Ejes Generales y sus 40 programas agrupados por Rector, aunque no tengan indicadores.
 - Indicadores y Reportes limitan sus selectores a los programas que devolvieron indicadores.
-- Reportes genera por programa un ZIP de fichas técnicas y otro ZIP con un CSV histórico por indicador.
+- Reportes genera por programa un ZIP con las fichas oficiales disponibles en la API y otro ZIP con un CSV histórico por indicador.
 - Metodología es una vista contextual independiente, accesible debajo de la tabla de Indicadores y sin botón en la navegación primaria.
 
 Programas muestra todos los grupos de Ejes Generales o solo el grupo del Rector seleccionado. Dentro del grupo, solo un Eje General puede permanecer desplegado; sus tarjetas se colocan en una columna izquierda y sus programas aparecen a la derecha. Cuando existe un filtro por Rector, la acción "Mostrar todos los Ejes Generales" restablece el directorio completo. Al seleccionar un programa, la aplicación activa Indicadores y abre su tabla.
@@ -351,9 +351,10 @@ La aplicación utiliza delegación de eventos mediante atributos `data-action`.
 | `toggle-ficha` | Abre o cierra la ficha de un indicador. |
 | `chart-mode` | Alterna entre gráfica anual e histórica. |
 | `annual-year` | Cambia el ejercicio mostrado en la comparación anual. |
-| `download-ficha` | Descarga la ficha PDF o XLSX oficial, o genera una alternativa local en HTML. |
+| `download-ficha` | Descarga la ficha oficial; si la API no proporciona URL, muestra una alerta, y si la URL falla genera una alternativa local. |
+| `close-missing-ficha-alert` | Cierra la alerta de ficha ausente y devuelve el foco al botón de descarga. |
 | `download-history-csv` | Descarga Año, Programado y Resultado del histórico en un CSV UTF-16LE compatible con Excel. |
-| `download-program-package` | Genera el ZIP de fichas o el ZIP de históricos CSV del programa. |
+| `download-program-package` | Genera el ZIP solo con fichas oficiales descargadas o el ZIP de históricos CSV del programa. |
 | `toggle-sidebar-rector` | Expande o contrae un Eje Rector en el sidebar. |
 | `toggle-sidebar-general` | Expande o contrae un Eje General. |
 | `toggle-sidebar-compact` | Reduce o expande el ancho del sidebar en escritorio. |

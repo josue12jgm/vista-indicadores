@@ -135,12 +135,6 @@ function previousResult(indicator, year) {
         : (history[index - 1].resultado ?? indicator.lineaBase);
 }
 
-function favorableValueLabel(sense) {
-    if (sense === 'Descendente') return 'Un valor menor es favorable';
-    if (sense === 'Constante') return 'Mantener el valor es favorable';
-    return 'Un valor mayor es favorable';
-}
-
 export function renderAnnualChart(indicator, selectedYear) {
     if (!indicator.historico?.length) {
         return '<div class="chart-heading">Sin histórico disponible</div>';
@@ -170,7 +164,6 @@ export function renderAnnualChart(indicator, selectedYear) {
                         ${escapeHtml(accessibleLabel)}.
                     </canvas>
                 </div>
-                <p class="annual-chart-direction">${favorableValueLabel(indicator.sentido)}</p>
             </div>
         </div>`;
 }
@@ -241,6 +234,13 @@ function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
                                     <span class="material-symbols-outlined" aria-hidden="true">download</span>
                                     <span class="btn-download-label">Descargar ficha técnica</span>
                                 </button>
+                                ${!indicator.fichaTecnica || !indicator.fichaUrl ? `
+                                    <div class="ficha-download-alert" id="missing-ficha-alert-${escapeHtml(indicator.id)}" role="alert" hidden>
+                                        <span>El indicador no cuenta con ficha técnica.</span>
+                                        <button type="button" class="btn-close-ficha ficha-download-alert-close"
+                                            data-action="close-missing-ficha-alert" data-id="${escapeHtml(indicator.id)}"
+                                            aria-label="Cerrar alerta" title="Cerrar alerta"><span aria-hidden="true">×</span></button>
+                                    </div>` : ''}
                             </div>
                         </div>
                         <div class="ficha-chart-box">

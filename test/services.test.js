@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
+import { createIndicatorController } from '../js/controllers/indicatorController.js';
 import { fetchOfficialFicha, fichaFileName, generatedFichaBlob } from '../js/services/fichaService.js';
 import { createReportPackage } from '../js/services/reportPackageService.js';
 
@@ -113,4 +114,104 @@ test('el paquete de fichas conserva el formato del archivo oficial', async () =>
 
     assert.match(name, /\.pdf$/);
     assert.equal(await zip.file(name).async('string'), '%PDF-1.7');
+});
+
+test('el paquete omite fichas nulas y descargas oficiales fallidas', async t => {
+    const originalError = console.error;
+    t.after(() => {
+        console.error = originalError;
+    });
+    console.error = () => {};
+
+    const mixedProgram = {
+        ...program,
+        indicadores: [
+            { ...indicator, id: 'missing', nombre: 'Sin ficha', fichaTecnica: false, fichaUrl: null },
+            { ...indicator, id: 'available', nombre: 'Ficha disponible', fichaTecnica: true, fichaUrl: '/available.xlsx' },
+            { ...indicator, id: 'failed', nombre: 'Ficha no encontrada', fichaTecnica: true, fichaUrl: '/failed.pdf' }
+        ]
+    };
+    const result = await createReportPackage({
+        type: 'fichas',
+        program: mixedProgram,
+        ZipConstructor: JSZip,
+        fetchFicha: async item => {
+            if (item.id === 'failed') throw new Error('404');
+            return { blob: new TextEncoder().encode('xlsx'), extension: 'xlsx' };
+        }
+    });
+    const zip = await JSZip.loadAsync(await result.archive.arrayBuffer());
+    const names = Object.keys(zip.files);
+
+    assert.equal(result.fileCount, 1);
+    assert.equal(result.skippedCount, 1);
+    assert.deepEqual(names, ['01-ficha-tecnica-ficha-disponible.xlsx']);
+    assert.equal(await zip.file(names[0]).async('string'), 'xlsx');
+    assert.doesNotMatch(names.join(' '), /\.html$/);
+});
+
+test('el paquete no genera un ZIP vacío cuando fallan todas las fichas oficiales', async t => {
+    const originalError = console.error;
+    t.after(() => {
+        console.error = originalError;
+    });
+    console.error = () => {};
+
+    const unavailableProgram = {
+        ...program,
+        indicadores: [{ ...indicator, fichaTecnica: true, fichaUrl: '/failed.xlsx' }]
+    };
+
+    await assert.rejects(
+        createReportPackage({
+            type: 'fichas',
+            program: unavailableProgram,
+            ZipConstructor: JSZip,
+            fetchFicha: async () => {
+                throw new Error('404');
+            }
+        }),
+        /No hay fichas técnicas disponibles/
+    );
+});
+
+test('la descarga individual informa y permite cerrar una ficha ausente', async t => {
+    const originalDocument = globalThis.document;
+    t.after(() => {
+        if (originalDocument === undefined) delete globalThis.document;
+        else globalThis.document = originalDocument;
+    });
+
+    let closeFocused = false;
+    let downloadFocused = false;
+    const closeButton = { focus: () => { closeFocused = true; } };
+    const downloadButton = { focus: () => { downloadFocused = true; } };
+    const alert = {
+        hidden: true,
+        querySelector: () => closeButton
+    };
+    const detail = { querySelector: () => downloadButton };
+    globalThis.document = {
+        getElementById: id => {
+            if (id === 'missing-ficha-alert-ind-1') return alert;
+            if (id === 'ficha-ind-1') return detail;
+            return null;
+        }
+    };
+
+    const controller = createIndicatorController({
+        getSelectedProgram: () => ({
+            ...program,
+            indicadores: [{ ...indicator, fichaTecnica: false, fichaUrl: null }]
+        }),
+        apiBaseUrl: ''
+    });
+
+    await controller.downloadFicha('ind-1');
+    assert.equal(alert.hidden, false);
+    assert.equal(closeFocused, true);
+
+    controller.closeMissingFichaAlert('ind-1');
+    assert.equal(alert.hidden, true);
+    assert.equal(downloadFocused, true);
 });

@@ -1,7 +1,7 @@
 import { downloadBlob } from '../services/downloadService.js';
 import { fetchOfficialFicha } from '../services/fichaService.js';
 import { createReportPackage } from '../services/reportPackageService.js';
-import { indicatorsWithHistory } from '../utils/reportPackages.js';
+import { indicatorsWithHistory, indicatorsWithOfficialFicha } from '../utils/reportPackages.js';
 
 export function createReportController({ getSelectedProgram, apiBaseUrl }) {
     let active = false;
@@ -41,10 +41,10 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
         return programPicker;
     }
 
-    function unlockControls({ indicators, csvIndicators, programPicker }) {
+    function unlockControls({ fichaIndicators, csvIndicators, programPicker }) {
         document.querySelectorAll('[data-action="download-program-package"]').forEach(item => {
             const hasFiles = item.dataset.type === 'fichas'
-                ? indicators.length > 0
+                ? fichaIndicators.length > 0
                 : csvIndicators.length > 0;
 
             item.removeAttribute('aria-disabled');
@@ -57,10 +57,11 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
     async function downloadProgramPackage(type, button) {
         const program = getSelectedProgram();
         const indicators = program?.indicadores || [];
+        const fichaIndicators = indicatorsWithOfficialFicha(indicators);
         const csvIndicators = indicatorsWithHistory(indicators);
         const status = document.getElementById('report-status');
         const label = button.querySelector('.report-download-label');
-        const packageIndicators = type === 'fichas' ? indicators : csvIndicators;
+        const packageIndicators = type === 'fichas' ? fichaIndicators : csvIndicators;
 
         if (!program || !['fichas', 'csv'].includes(type) || !packageIndicators.length || active) return;
 
@@ -85,11 +86,18 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
 
             downloadBlob(result.archive, result.fileName);
             if (status) {
-                status.textContent = `Paquete listo: ${result.fileCount} ${result.fileCount === 1 ? 'archivo' : 'archivos'}.`;
+                const omitted = result.skippedCount
+                    ? ` ${result.skippedCount} ${result.skippedCount === 1 ? 'ficha fue omitida' : 'fichas fueron omitidas'}.`
+                    : '';
+                status.textContent = `Paquete listo: ${result.fileCount} ${result.fileCount === 1 ? 'archivo' : 'archivos'}.${omitted}`;
             }
         } catch (error) {
             console.error('No se pudo generar el paquete del programa.', error);
-            if (status) status.textContent = 'No fue posible generar el paquete. Intenta nuevamente.';
+            if (status) {
+                status.textContent = error instanceof RangeError
+                    ? error.message
+                    : 'No fue posible generar el paquete. Intenta nuevamente.';
+            }
         } finally {
             active = false;
             button.removeAttribute('aria-busy');
@@ -98,7 +106,7 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
                     ? 'Descargar paquete de fichas'
                     : 'Descargar paquete CSV';
             }
-            unlockControls({ indicators, csvIndicators, programPicker });
+            unlockControls({ fichaIndicators, csvIndicators, programPicker });
         }
     }
 

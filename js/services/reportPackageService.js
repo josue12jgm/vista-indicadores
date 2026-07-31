@@ -1,10 +1,11 @@
 import {
     addHistoryCsvFiles,
     indicatorsWithHistory,
+    indicatorsWithOfficialFicha,
     numberedFileName,
     reportPackageFileName
 } from '../utils/reportPackages.js';
-import { fichaFileName, generatedFichaBlob } from './fichaService.js';
+import { fichaFileName } from './fichaService.js';
 
 export async function createReportPackage({
     type,
@@ -22,49 +23,47 @@ export async function createReportPackage({
 
     const indicators = program?.indicadores || [];
     const packageIndicators = type === 'fichas'
-        ? indicators
+        ? indicatorsWithOfficialFicha(indicators)
         : indicatorsWithHistory(indicators);
 
     if (!program || !packageIndicators.length) {
-        throw new RangeError('El programa no contiene archivos para este paquete');
+        throw new RangeError(type === 'fichas'
+            ? 'No hay fichas técnicas disponibles para descargar.'
+            : 'El programa no contiene archivos para este paquete');
     }
 
     const zip = new ZipConstructor();
     let fileCount = 0;
+    let skippedCount = 0;
 
     if (type === 'csv') {
         fileCount = addHistoryCsvFiles(zip, indicators);
         onProgress({ phase: 'files', type, fileCount });
     } else {
-        for (let index = 0; index < indicators.length; index += 1) {
-            const indicator = indicators[index];
-            let blob;
-            let extension = 'html';
-
+        for (let index = 0; index < packageIndicators.length; index += 1) {
+            const indicator = packageIndicators[index];
             onProgress({
                 phase: 'files',
                 type,
                 current: index + 1,
-                total: indicators.length
+                total: packageIndicators.length
             });
 
-            if (indicator.fichaTecnica && indicator.fichaUrl && fetchFicha) {
-                try {
-                    const file = await fetchFicha(indicator);
-                    blob = file.blob;
-                    extension = file.extension;
-                } catch (error) {
-                    console.error('No se pudo agregar la ficha oficial; se usará la ficha local.', error);
-                }
+            try {
+                if (typeof fetchFicha !== 'function') throw new TypeError('No se configuró la descarga de fichas');
+                const file = await fetchFicha(indicator);
+                zip.file(
+                    numberedFileName(fileCount, fichaFileName(indicator.nombre, file.extension)),
+                    file.blob
+                );
+                fileCount += 1;
+            } catch (error) {
+                skippedCount += 1;
+                console.error('No se pudo agregar la ficha oficial al paquete.', error);
             }
-
-            blob ||= generatedFichaBlob(program, indicator);
-            zip.file(
-                numberedFileName(index, fichaFileName(indicator.nombre, extension)),
-                blob
-            );
-            fileCount += 1;
         }
+
+        if (!fileCount) throw new RangeError('No hay fichas técnicas disponibles para descargar.');
     }
 
     const archive = await zip.generateAsync({
@@ -78,6 +77,7 @@ export async function createReportPackage({
     return {
         archive,
         fileCount,
+        skippedCount,
         fileName: reportPackageFileName(program.numero, type)
     };
 }

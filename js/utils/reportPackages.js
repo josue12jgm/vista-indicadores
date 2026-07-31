@@ -10,6 +10,12 @@ export function indicatorsWithHistory(indicators) {
     return (Array.isArray(indicators) ? indicators : []).filter(hasHistoryData);
 }
 
+export function indicatorsWithOfficialFicha(indicators) {
+    return (Array.isArray(indicators) ? indicators : []).filter(indicator => (
+        indicator?.fichaTecnica === true && typeof indicator.fichaUrl === 'string' && indicator.fichaUrl.trim()
+    ));
+}
+
 export function numberedFileName(index, fileName) {
     return `${String(index + 1).padStart(2, '0')}-${fileName}`;
 }

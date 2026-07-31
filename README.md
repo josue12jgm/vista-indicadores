@@ -351,6 +351,7 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 | `js/views/indicators.js` | Presenta la tabla, los KPI y las gráficas de indicadores. |
 | `js/utils/collections.js` | Calcula promedios de avance para las tarjetas. |
 | `js/services/fichaService.js` | Descarga fichas oficiales o genera una alternativa local. |
+| `js/services/reportPackageService.js` | Genera paquetes con las fichas oficiales descargadas correctamente o los históricos CSV. |
 | `server/app.js` | Configura Express, las rutas REST y los archivos estáticos. |
 | `server/routes/consulta.routes.js` | Valida y reenvía consultas a SIRA con timeout y caché de un minuto. |
 
@@ -386,6 +387,7 @@ La descripción detallada de la arquitectura y del resto de los archivos se encu
 
 - El navegador consume el proxy del mismo origen; la API externa no necesita habilitar CORS.
 - Las URLs de `ficha_reporte` se descargan mediante un proxy restringido al almacenamiento oficial de SIRA.
+- Los paquetes ZIP de fichas excluyen valores `null`, descargas fallidas y alternativas HTML locales.
 - La configuración actual no envía tokens ni encabezados de autenticación.
 - El upstream puede configurarse con `SIRA_API_BASE_URL`; el valor predeterminado es `https://sira.iplanay.gob.mx`.
 - El puerto del servidor puede configurarse mediante la variable de entorno `PORT`; el valor predeterminado es `3210`.

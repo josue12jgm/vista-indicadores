@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import {
     addHistoryCsvFiles,
     indicatorsWithHistory,
+    indicatorsWithOfficialFicha,
     numberedFileName,
     reportPackageFileName
 } from '../js/utils/reportPackages.js';
@@ -22,6 +23,17 @@ const indicators = [
 
 test('identifica únicamente indicadores con datos históricos exportables', () => {
     assert.deepEqual(indicatorsWithHistory(indicators), [indicators[0]]);
+});
+
+test('identifica únicamente indicadores con ficha oficial registrada', () => {
+    const official = { fichaTecnica: true, fichaUrl: '/storage/ficha.xlsx' };
+    const available = [
+        official,
+        { fichaTecnica: false, fichaUrl: null },
+        { fichaTecnica: true, fichaUrl: '' }
+    ];
+
+    assert.deepEqual(indicatorsWithOfficialFicha(available), [official]);
 });
 
 test('crea un CSV independiente y numerado dentro del ZIP', async () => {

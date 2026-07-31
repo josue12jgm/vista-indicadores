@@ -68,6 +68,7 @@ const clickActionHandlers = {
     'toggle-ficha': ({ id }) => toggleFicha(id),
     'chart-mode': ({ id, mode }) => setFichaChartMode(id, mode),
     'download-ficha': ({ id }) => indicatorController.downloadFicha(id),
+    'close-missing-ficha-alert': ({ id }) => indicatorController.closeMissingFichaAlert(id),
     'download-history-csv': ({ id }) => indicatorController.downloadHistoryCsv(id),
     'download-program-package': ({ type, target }) => reportController.downloadProgramPackage(type, target),
     'toggle-sidebar-rector': ({ value }) => toggleSidebarBranch(state.expandedSidebarRectors, value),
@@ -284,6 +285,11 @@ function onBrowserHistoryChange() {
 
 function revealRestoredContent() {
     window.requestAnimationFrame(() => {
+        if (state.activeSection === 'metodologia') {
+            revealMethodologyHeading();
+            return;
+        }
+
         if (state.activeSection === 'indicadores' && state.expandedIndicatorId) {
             document.getElementById(`ficha-${state.expandedIndicatorId}`)?.scrollIntoView({
                 behavior: 'auto',
@@ -301,6 +307,15 @@ function revealRestoredContent() {
     });
 }
 
+function revealMethodologyHeading() {
+    const heading = document.getElementById('methodology-heading');
+    window.scrollTo({
+        top: 0,
+        behavior: 'auto',
+    });
+    heading?.focus({ preventScroll: true });
+}
+
 function commitNavigation(animate = true) {
     renderAll(animate);
     syncBrowserHistory();
@@ -314,9 +329,7 @@ function selectSection(section) {
     commitNavigation();
 
     if (section === 'metodologia') {
-        window.requestAnimationFrame(() => {
-            document.getElementById('methodology-heading')?.focus({ preventScroll: true });
-        });
+        window.requestAnimationFrame(revealMethodologyHeading);
     } else if (previousSection === 'metodologia' && section === 'indicadores') {
         window.requestAnimationFrame(() => {
             document.getElementById('indicadores-heading')?.focus({ preventScroll: true });

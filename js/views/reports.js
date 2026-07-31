@@ -1,5 +1,5 @@
 import { escapeHtml } from '../utils/format.js';
-import { indicatorsWithHistory } from '../utils/reportPackages.js';
+import { indicatorsWithHistory, indicatorsWithOfficialFicha } from '../utils/reportPackages.js';
 
 export function renderReportsView({
     program,
@@ -10,6 +10,7 @@ export function renderReportsView({
     animate = true
 }) {
     const indicators = program.indicadores || [];
+    const fichaIndicators = indicatorsWithOfficialFicha(indicators);
     const csvIndicators = indicatorsWithHistory(indicators);
     const animationClass = animate ? 'fade-in' : 'no-enter-animation';
     const downloadsDisabled = indicatorLoadStatus !== 'loaded' || downloadActive;
@@ -30,11 +31,11 @@ export function renderReportsView({
                     <span class="report-package-icon material-symbols-outlined" aria-hidden="true">description</span>
                     <div>
                         <h4>Fichas técnicas</h4>
-                        <p>Un archivo por indicador, conservando el XLSX oficial cuando esté disponible.</p>
+                        <p>Archivos oficiales disponibles desde el servicio SIRA.</p>
                     </div>
-                    <span class="report-package-meta">${indicators.length} archivos disponibles</span>
+                    <span class="report-package-meta">${fichaIndicators.length} ${fichaIndicators.length === 1 ? 'archivo disponible' : 'archivos disponibles'}</span>
                     <button type="button" class="action-button action-button--primary btn-report-download" data-action="download-program-package" data-type="fichas"
-                        ${downloadsDisabled || !indicators.length ? 'disabled' : ''}>
+                        ${downloadsDisabled || !fichaIndicators.length ? 'disabled' : ''}>
                         <span class="material-symbols-outlined" aria-hidden="true">folder_zip</span>
                         <span class="report-download-label">Descargar paquete de fichas</span>
                     </button>
