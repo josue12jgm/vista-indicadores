@@ -29,11 +29,18 @@ test('sirve y comprime los indicadores de la API local demostrativa', async t =>
     assert.match(page, /src="\/vendor\/chart\.js"/);
     assert.match(page, /src="\/vendor\/jszip\.js"/);
     assert.match(page, /icon_names=csv,description,download,folder_zip,menu,monitoring/);
+    assert.match(page, /<link rel="icon" type="image\/x-icon" href="assets\/images\/favicon\.ico">/);
     assert.match(page, /<body class="sidebar-hidden">/);
     assert.match(page, /data-section="descargas">Descargas/);
     assert.doesNotMatch(page, /breadcrumb-progress/);
     assert.doesNotMatch(page, /id="breadcrumbs"|class="breadcrumbs"/);
     assert.equal((page.match(/class="identity-rule"/g) || []).length, 2);
+
+    const faviconResponse = await fetch(`http://127.0.0.1:${port}/assets/images/favicon.ico`);
+    const favicon = new Uint8Array(await faviconResponse.arrayBuffer());
+    assert.equal(faviconResponse.status, 200);
+    assert.match(faviconResponse.headers.get('content-type'), /image\/x-icon/);
+    assert.deepEqual([...favicon.slice(0, 4)], [0, 0, 1, 0]);
 
     const indicatorsResponse = await fetch(`http://127.0.0.1:${port}/api/indicadores`, {
         headers: { 'Accept-Encoding': 'gzip' }
