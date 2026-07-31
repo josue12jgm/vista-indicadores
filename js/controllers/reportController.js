@@ -36,7 +36,7 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
             item.classList.add('is-download-locked');
         });
 
-        const programPicker = document.querySelector('.program-select[data-section="reportes"]');
+        const programPicker = document.querySelector('.program-select[data-section="descargas"]');
         if (programPicker) programPicker.disabled = true;
         return programPicker;
     }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     renderAnnualChart,
+    renderAnnualKpis,
     renderHistoricChart,
     renderIndicatorsView
 } from '../js/views/indicators.js';
@@ -101,6 +102,44 @@ test('la comparación anual incluye el nombre del indicador en su título', () =
     assert.doesNotMatch(html, /annual-chart-direction/);
 });
 
+test('separa la línea base del resultado anual en tabla y KPI', () => {
+    const baselineIndicator = {
+        ...program.indicadores[0],
+        lineaBase: 68.39,
+        lineaBaseAnio: 2021,
+        meta2027: null,
+        metaAnual: null,
+        resultadoAnual: null,
+        avanceProgramado: null,
+        avanceMeta: null,
+        semaforo: 'gray',
+        historico: [{
+            anio: 2021,
+            programado: null,
+            resultado: 68.39,
+            tipo: 'base'
+        }]
+    };
+    const baselineProgram = { ...program, indicadores: [baselineIndicator] };
+    const html = renderIndicatorsView({
+        program: baselineProgram,
+        pickerMarkup: '<select></select>',
+        themeStyle: '--theme-color:#000',
+        loadStatus: 'loaded',
+        expandedIndicatorId: baselineIndicator.id,
+        chartModes: { [baselineIndicator.id]: 'annual' },
+        annualYears: {},
+        animate: false
+    });
+    const kpis = renderAnnualKpis(baselineIndicator);
+
+    assert.match(html, /period-chip">2021<\/span>\s*<strong[^>]*>68\.39<span class="ind-sigla"[^>]*>%<\/span>/);
+    assert.match(kpis, /<span>Periodo<\/span>\s*<strong>—<\/strong>/);
+    assert.match(kpis, /<span>Resultado observado<\/span>\s*<strong[^>]*>—<\/strong>/);
+    assert.match(kpis, /<span>Cumplimiento anual<\/span>\s*<strong[^>]*>—<\/strong>/);
+    assert.match(kpis, /<span>Estado<\/span>\s*<strong[^>]*>Sin dato<\/strong>/);
+});
+
 test('la interfaz separa miles sin aplicar agrupación a los años', () => {
     const largeIndicator = {
         ...program.indicadores[0],
@@ -153,7 +192,7 @@ test('la ficha muestra una dependencia no especificada cuando la API entrega nul
     assert.match(html, /No especificada/);
 });
 
-test('la vista de reportes representa ambos paquetes de forma independiente', () => {
+test('la vista de descargas representa ambos paquetes de forma independiente', () => {
     const html = renderReportsView({
         program,
         pickerMarkup: '<select></select>',
@@ -173,7 +212,7 @@ test('la vista de reportes representa ambos paquetes de forma independiente', ()
     assert.doesNotMatch(html, /data-section="metodologia"/);
 });
 
-test('la vista de reportes deshabilita ambos botones mientras prepara una descarga', () => {
+test('la vista de descargas deshabilita ambos botones mientras prepara una descarga', () => {
     const html = renderReportsView({
         program,
         pickerMarkup: '<select></select>',
@@ -219,6 +258,7 @@ test('las vistas de navegación reciben datos y devuelven marcado autocontenido'
         animate: false
     });
     const selection = renderProgramSelection([navigationProgram], 'indicadores', false);
+    const downloads = renderProgramSelection([navigationProgram], 'descargas', false);
 
     assert.match(home, /data-action="select-rector"/);
     assert.match(home, /Eje rector/);
@@ -227,6 +267,9 @@ test('las vistas de navegación reciben datos y devuelven marcado autocontenido'
     assert.doesNotMatch(home, /card-performance|card-progress|>Avance</);
     assert.match(selection, /data-action="select-program-picker"/);
     assert.match(selection, /20\. Programa de prueba/);
+    assert.match(downloads, /id="descargas-heading" tabindex="-1">Descargas<\/h2>/);
+    assert.match(downloads, /data-section="descargas"/);
+    assert.doesNotMatch(downloads, /Centro de descargas/);
 });
 
 test('los conteos sin indicadores reciben el estado visual vacío en todas las tarjetas', () => {

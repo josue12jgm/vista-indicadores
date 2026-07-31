@@ -1,6 +1,6 @@
 # SIRA - Seguimiento de Indicadores Sectoriales
 
-SIRA es una aplicación web para consultar programas e indicadores derivados del Plan Estatal de Desarrollo 2021-2027. La navegación organiza la información por Eje Rector, Eje General y Programa, y permite consultar avances, históricos, fichas técnicas y paquetes de reportes.
+SIRA es una aplicación web para consultar programas e indicadores derivados del Plan Estatal de Desarrollo 2021-2027. La navegación organiza la información por Eje Rector, Eje General y Programa, y permite consultar avances, históricos, fichas técnicas y paquetes de descarga.
 
 El frontend utiliza HTML, CSS y JavaScript nativo. Express sirve la aplicación, conserva una API REST local demostrativa y actúa como proxy del mismo origen para consultar el servicio oficial SIRA sin depender de CORS.
 
@@ -140,11 +140,11 @@ La sección y el contenido visible se reflejan en parámetros de la URL:
 /
 ?seccion=programas&rector=Ejes+Transversales&general=Igualdad+e+Inclusión
 ?seccion=indicadores&programa=38&indicador=4
-?seccion=reportes&programa=38
+?seccion=descargas&programa=38
 ?seccion=metodologia
 ```
 
-Al recargar, la aplicación restaura la sección, el programa, el Eje General abierto y el indicador expandido. Los parámetros se validan contra el catálogo y los datos cargados; las referencias inexistentes se descartan sin impedir el resto de la navegación. Atrás y Adelante leen la URL como fuente de verdad.
+Al recargar, la aplicación restaura la sección, el programa, el Eje General abierto y el indicador expandido. Los parámetros se validan contra el catálogo y los datos cargados; las referencias inexistentes se descartan sin impedir el resto de la navegación. Atrás y Adelante leen la URL como fuente de verdad. La ruta anterior `?seccion=reportes` se normaliza automáticamente a `?seccion=descargas`.
 
 ## Formato numérico
 

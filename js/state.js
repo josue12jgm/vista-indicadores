@@ -1,5 +1,11 @@
 import { normalizeEjeRector } from './catalog.js';
 
+const APP_SECTIONS = ['inicio', 'programas', 'indicadores', 'descargas', 'metodologia'];
+
+function normalizeSection(section) {
+    return section === 'reportes' ? 'descargas' : section;
+}
+
 export function createAppState(programs) {
     return {
         activeSection: 'inicio',
@@ -34,12 +40,13 @@ export function programDirectoryPrograms(state) {
 }
 
 export function activateSection(state, section) {
-    if (!['inicio', 'programas', 'indicadores', 'reportes', 'metodologia'].includes(section)) return false;
+    const normalizedSection = normalizeSection(section);
+    if (!APP_SECTIONS.includes(normalizedSection)) return false;
 
-    state.activeSection = section;
+    state.activeSection = normalizedSection;
     state.expandedIndicatorId = null;
 
-    if (section === 'inicio') {
+    if (normalizedSection === 'inicio') {
         state.viewLevel = 'rectores';
         state.selectedRector = null;
         state.selectedGeneral = null;
@@ -47,7 +54,7 @@ export function activateSection(state, section) {
         return true;
     }
 
-    if (section === 'metodologia') {
+    if (normalizedSection === 'metodologia') {
         state.viewLevel = 'metodologia';
         state.selectedProgramId = null;
         state.selectedRector = null;
@@ -58,7 +65,7 @@ export function activateSection(state, section) {
 
     const selectedProgram = state.filteredPrograms.find(program => program.numero === state.selectedProgramId);
 
-    if (section === 'programas') {
+    if (normalizedSection === 'programas') {
         if (!selectedProgram) {
             state.viewLevel = 'generales';
             state.selectedProgramId = null;
@@ -122,7 +129,7 @@ export function routeSnapshot(state) {
 
 export function routeFromSearch(search = '') {
     const params = new URLSearchParams(search);
-    const activeSection = params.get('seccion') || 'inicio';
+    const activeSection = normalizeSection(params.get('seccion') || 'inicio');
     const selectedRector = normalizeEjeRector(params.get('rector'));
     const selectedGeneral = params.get('general');
 
@@ -144,8 +151,9 @@ export function routeFromSearch(search = '') {
 export function routeUrl(currentHref, route) {
     const url = new URL(currentHref);
     const params = url.searchParams;
-    const section = ['inicio', 'programas', 'indicadores', 'reportes', 'metodologia'].includes(route.activeSection)
-        ? route.activeSection
+    const requestedSection = normalizeSection(route.activeSection);
+    const section = APP_SECTIONS.includes(requestedSection)
+        ? requestedSection
         : 'inicio';
 
     for (const name of ['seccion', 'programa', 'indicador', 'rector', 'general']) {
@@ -161,7 +169,7 @@ export function routeUrl(currentHref, route) {
         }
     }
 
-    if (section === 'indicadores' || section === 'reportes') {
+    if (section === 'indicadores' || section === 'descargas') {
         if (route.selectedProgramId !== null && route.selectedProgramId !== undefined) {
             params.set('programa', String(route.selectedProgramId));
         }
@@ -174,8 +182,9 @@ export function routeUrl(currentHref, route) {
 }
 
 export function restoreRoute(state, route) {
-    state.activeSection = ['inicio', 'programas', 'indicadores', 'reportes', 'metodologia'].includes(route.activeSection)
-        ? route.activeSection
+    const activeSection = normalizeSection(route.activeSection);
+    state.activeSection = APP_SECTIONS.includes(activeSection)
+        ? activeSection
         : 'inicio';
     state.viewLevel = ['rectores', 'generales', 'programas', 'indicadores', 'metodologia'].includes(route.viewLevel)
         ? route.viewLevel
@@ -221,7 +230,7 @@ export function reconcileRoute(
         return;
     }
 
-    if (state.activeSection === 'indicadores' || state.activeSection === 'reportes') {
+    if (state.activeSection === 'indicadores' || state.activeSection === 'descargas') {
         state.viewLevel = 'indicadores';
         state.selectedRector = selectedProgram?.ejeRector ?? null;
         state.selectedGeneral = selectedProgram?.ejeGeneral ?? null;

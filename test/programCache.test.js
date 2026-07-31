@@ -51,7 +51,7 @@ test('descarta la caché vencida o corrupta', () => {
         now: savedAt + PROGRAM_CACHE_MAX_AGE_MS + 1
     }), null);
 
-    storage.setItem('sira:programs-with-indicators:v2', '{contenido inválido');
+    storage.setItem('sira:programs-with-indicators:v3', '{contenido inválido');
     assert.equal(readProgramsCache({ storage, now: savedAt }), null);
 });
 

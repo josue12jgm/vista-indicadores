@@ -24,12 +24,12 @@ test('no convierte un programa nulo en el programa cero', () => {
 
 test('conserva la sección primaria en el historial y descarta secciones desconocidas', () => {
     const state = createAppState([]);
-    state.activeSection = 'reportes';
+    state.activeSection = 'descargas';
     state.selectedProgramId = 22;
     state.expandedProgramRector = 'Ejes Transversales';
 
     const route = routeSnapshot(state);
-    assert.equal(route.activeSection, 'reportes');
+    assert.equal(route.activeSection, 'descargas');
     assert.equal(route.expandedProgramRector, 'Ejes Transversales');
 
     restoreRoute(state, { ...route, activeSection: 'indicadores' });
@@ -60,7 +60,7 @@ test('conserva el programa entre pestañas y reconstruye su contexto donde se ne
     assert.equal(state.expandedProgramRector, 'Ejes Transversales');
     assert.equal(state.viewLevel, 'programas');
 
-    assert.equal(activateSection(state, 'reportes'), true);
+    assert.equal(activateSection(state, 'descargas'), true);
     assert.equal(state.selectedProgramId, 38);
     assert.equal(state.selectedRector, 'Ejes Transversales');
     assert.equal(state.selectedGeneral, 'Igualdad e Inclusión');
@@ -208,9 +208,9 @@ test('serializa y restaura un indicador expandido desde la URL', () => {
     assert.equal(url.searchParams.get('indicador'), '4');
 });
 
-test('restaura Reportes con programa y elimina parámetros ajenos a la sección', () => {
+test('restaura Descargas con programa y elimina parámetros ajenos a la sección', () => {
     const route = {
-        activeSection: 'reportes',
+        activeSection: 'descargas',
         selectedProgramId: 38,
         selectedRector: 'Ejes Transversales',
         selectedGeneral: 'Igualdad e Inclusión',
@@ -221,7 +221,7 @@ test('restaura Reportes con programa y elimina parámetros ajenos a la sección'
         route
     ));
 
-    assert.equal(url.searchParams.get('seccion'), 'reportes');
+    assert.equal(url.searchParams.get('seccion'), 'descargas');
     assert.equal(url.searchParams.get('programa'), '38');
     assert.equal(url.searchParams.has('indicador'), false);
     assert.equal(url.searchParams.has('rector'), false);
@@ -241,7 +241,7 @@ test('genera una URL limpia para Inicio y conserva parámetros externos', () => 
         route
     ));
     const urlWithExternalParam = new URL(routeUrl(
-        'https://example.test/?origen=campana&seccion=reportes&programa=38',
+        'https://example.test/?origen=campana&seccion=descargas&programa=38',
         route
     ));
 
@@ -289,10 +289,20 @@ test('descarta programas e indicadores inexistentes al reconciliar una ruta', ()
     assert.equal(state.selectedProgramId, 38);
     assert.equal(state.expandedIndicatorId, null);
 
-    restoreRoute(state, routeFromSearch('?seccion=reportes&programa=999'));
+    restoreRoute(state, routeFromSearch('?seccion=descargas&programa=999'));
     reconcileRoute(state, programs, { validateIndicator: true });
-    assert.equal(state.activeSection, 'reportes');
+    assert.equal(state.activeSection, 'descargas');
     assert.equal(state.selectedProgramId, null);
+});
+
+test('migra la ruta anterior de Reportes a Descargas', () => {
+    const route = routeFromSearch('?seccion=reportes&programa=38');
+    const url = new URL(routeUrl('https://example.test/?seccion=reportes&programa=38', route));
+
+    assert.equal(route.activeSection, 'descargas');
+    assert.equal(route.selectedProgramId, '38');
+    assert.equal(url.searchParams.get('seccion'), 'descargas');
+    assert.equal(url.searchParams.get('programa'), '38');
 });
 
 test('conserva un programa de la URL hasta recibir el catálogo oficial', () => {

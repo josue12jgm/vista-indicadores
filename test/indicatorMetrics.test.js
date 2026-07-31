@@ -24,6 +24,27 @@ test('conserva los resultados ausentes como datos no disponibles', () => {
     assert.ok(!('avance' in indicator));
 });
 
+test('no utiliza la línea base como resultado anual', () => {
+    const indicator = applyIndicatorMetrics({
+        sentido: 'Ascendente',
+        lineaBase: 68.39,
+        meta2027: null,
+        historico: [{
+            anio: 2021,
+            programado: null,
+            resultado: 68.39,
+            tipo: 'base'
+        }]
+    });
+
+    assert.equal(indicator.lineaBase, 68.39);
+    assert.equal(indicator.resultadoAnual, null);
+    assert.equal(indicator.metaAnual, null);
+    assert.equal(indicator.avanceProgramado, null);
+    assert.equal(indicator.avanceMeta, null);
+    assert.equal(indicator.semaforo, 'gray');
+});
+
 test('acepta cero como un resultado válido', () => {
     const indicator = applyIndicatorMetrics({
         sentido: 'Ascendente',

@@ -440,7 +440,7 @@ function selectProgram(id) {
 }
 
 function selectProgramForSection(id, section) {
-    if (!['indicadores', 'reportes'].includes(section)) return;
+    if (!['indicadores', 'descargas'].includes(section)) return;
 
     const program = programsData.find(item => item.numero === id);
     if (!program) {
@@ -474,8 +474,8 @@ function renderMainContent(animate = true) {
         const program = programsData.find(item => item.numero === state.selectedProgramId);
         if (program) renderIndicadores(program, animate);
         else renderProgramSelection('indicadores', animate);
-    } else if (state.activeSection === 'reportes') {
-        renderReportes(animate);
+    } else if (state.activeSection === 'descargas') {
+        renderDescargas(animate);
     } else if (state.activeSection === 'metodologia') {
         ui.mainContent.innerHTML = renderMethodologyView(animate);
     } else {
@@ -563,10 +563,10 @@ function renderIndicadores(program, animate = true) {
     else annualChart.mount(chartIndicator, state.fichaAnnualYears[chartIndicator.id]);
 }
 
-function renderReportes(animate = true) {
+function renderDescargas(animate = true) {
     const program = programsData.find(item => item.numero === state.selectedProgramId);
     if (!program) {
-        renderProgramSelection('reportes', animate);
+        renderProgramSelection('descargas', animate);
         return;
     }
 
@@ -575,7 +575,7 @@ function renderReportes(animate = true) {
 
     ui.mainContent.innerHTML = renderReportsView({
         program,
-        pickerMarkup: renderProgramPicker('reportes', program.numero, animationClass),
+        pickerMarkup: renderProgramPicker('descargas', program.numero, animationClass),
         themeStyle: themeStyle(theme),
         indicatorLoadStatus: program.indicatorLoadError ? 'error' : indicatorLoadStatus,
         downloadActive: reportController.isActive(),

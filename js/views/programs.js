@@ -205,7 +205,7 @@ export function renderProgramPicker(
     animationClass = '',
     selectedProgram = null
 ) {
-    const isReports = section === 'reportes';
+    const isDownloads = section === 'descargas';
     const selectedProgramIsAvailable = programs.some(program => program.numero === selectedProgramId);
     const unavailableSelection = selectedProgramId !== null
         && selectedProgram
@@ -225,9 +225,9 @@ export function renderProgramPicker(
     return `
         <section class="program-picker ${animationClass}" aria-labelledby="${section}-heading">
             <div class="program-picker-copy">
-                <span class="section-kicker">${isReports ? 'Centro de descargas' : 'Seguimiento por programa'}</span>
-                <h2 id="${section}-heading" tabindex="-1">${isReports ? 'Reportes' : 'Indicadores'}</h2>
-                <p>${isReports
+                ${isDownloads ? '' : '<span class="section-kicker">Seguimiento por programa</span>'}
+                <h2 id="${section}-heading" tabindex="-1">${isDownloads ? 'Descargas' : 'Indicadores'}</h2>
+                <p>${isDownloads
             ? 'Selecciona un programa y descarga sus archivos en paquetes organizados.'
             : 'Selecciona un programa para consultar sus indicadores y fichas técnicas.'}</p>
             </div>
@@ -247,14 +247,14 @@ export function renderProgramPicker(
 
 export function renderProgramSelection(programs, section, animate = true) {
     const animationClass = animate ? 'fade-in' : '';
-    const isReports = section === 'reportes';
+    const isDownloads = section === 'descargas';
 
     return `
         ${renderProgramPicker(programs, section, null, animationClass)}
         <div class="selection-empty ${animationClass}">
-            <span class="material-symbols-outlined" aria-hidden="true">${isReports ? 'folder_zip' : 'monitoring'}</span>
+            <span class="material-symbols-outlined" aria-hidden="true">${isDownloads ? 'folder_zip' : 'monitoring'}</span>
             <h3>Selecciona un programa</h3>
-            <p>${isReports
+            <p>${isDownloads
             ? 'Elige un programa para preparar sus fichas técnicas y archivos históricos.'
             : 'Elige un programa para consultar su tabla de indicadores.'}</p>
         </div>`;

@@ -261,7 +261,12 @@ function renderIndicatorRow(indicator, context) {
     const status = indicator.semaforo
         || statusFromProgress(Number.parseFloat(indicator.avanceProgramado));
     const color = semColor(status);
-    const latestYear = latestReportedPoint(indicator.historico)?.anio || 'Actual';
+    const latestReport = latestReportedPoint(indicator.historico);
+    const latestResult = latestReport?.resultado ?? indicator.resultadoAnual;
+    const latestYear = latestReport?.anio ?? (latestResult != null ? 'Actual' : '—');
+    const latestAcronym = latestResult != null && indicator.siglas
+        ? `<span class="ind-sigla" style="color:${color}">${escapeHtml(String(indicator.siglas).trim())}</span>`
+        : '';
 
     return `
         <tr class="ind-row ${isOpen ? 'active' : ''}" id="row-${escapeHtml(indicator.id)}" role="button" tabindex="0"
@@ -270,7 +275,7 @@ function renderIndicatorRow(indicator, context) {
             <td>
                 <div class="latest-report-cell">
                     <span class="period-chip">${escapeHtml(latestYear)}</span>
-                    <strong style="color:${indicator.resultadoAnual != null ? color : 'inherit'}">${escapeHtml(formatValue(indicator.resultadoAnual))}${indicator.siglas ? `<span class="ind-sigla" style="color:${indicator.resultadoAnual != null ? color : 'inherit'}">${escapeHtml(String(indicator.siglas).trim())}</span>` : ''}</strong>
+                    <strong style="color:${latestResult != null ? color : 'inherit'}">${escapeHtml(formatValue(latestResult))}${latestAcronym}</strong>
                 </div>
             </td>
             <td>

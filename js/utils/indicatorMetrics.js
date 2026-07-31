@@ -99,7 +99,8 @@ export function applyIndicatorMetrics(indicator) {
     delete normalizedIndicator.avance;
 
     const historico = normalizeHistory(indicator.historico);
-    const latestYear = latestReportedPoint(historico);
+    const annualHistory = historico.filter(point => point.tipo !== 'base');
+    const latestYear = latestReportedPoint(annualHistory);
     const resultadoAnual = indicator.resultadoAnual ?? latestYear?.resultado ?? null;
     const metaAnual = indicator.metaAnual ?? latestYear?.programado ?? null;
     const baseAnual = latestYear

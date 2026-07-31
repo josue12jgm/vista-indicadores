@@ -1,6 +1,9 @@
-const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v2';
-const PROGRAM_CACHE_VERSION = 2;
-const LEGACY_PROGRAM_CACHE_KEYS = ['sira:programs-with-indicators:v1'];
+const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v3';
+const PROGRAM_CACHE_VERSION = 3;
+const LEGACY_PROGRAM_CACHE_KEYS = [
+    'sira:programs-with-indicators:v1',
+    'sira:programs-with-indicators:v2'
+];
 const REQUIRED_PROGRAM_NUMBERS = Array.from({ length: 40 }, (_, index) => index + 1);
 export const PROGRAM_CACHE_MAX_AGE_MS = 60 * 60 * 1000;
 

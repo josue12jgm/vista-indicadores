@@ -176,18 +176,18 @@ GET http://localhost:3210/api/indicadores/:id/historico
 La navegación primaria contiene cuatro secciones estables:
 
 ```text
-Inicio | Programas | Indicadores | Reportes
+Inicio | Programas | Indicadores | Descargas
 ```
 
 - Inicio presenta los cinco Ejes Rectores; al seleccionar uno, Programas muestra únicamente sus Ejes Generales.
 - Programas presenta los 13 Ejes Generales y sus 40 programas agrupados por Rector, aunque no tengan indicadores.
-- Indicadores y Reportes limitan sus selectores a los programas que devolvieron indicadores.
-- Reportes genera por programa un ZIP con las fichas oficiales disponibles en la API y otro ZIP con un CSV histórico por indicador.
+- Indicadores y Descargas limitan sus selectores a los programas que devolvieron indicadores.
+- Descargas genera por programa un ZIP con las fichas oficiales disponibles en la API y otro ZIP con un CSV histórico por indicador.
 - Metodología es una vista contextual independiente, accesible debajo de la tabla de Indicadores y sin botón en la navegación primaria.
 
 Programas muestra todos los grupos de Ejes Generales o solo el grupo del Rector seleccionado. Dentro del grupo, solo un Eje General puede permanecer desplegado; sus tarjetas se colocan en una columna izquierda y sus programas aparecen a la derecha. Cuando existe un filtro por Rector, la acción "Mostrar todos los Ejes Generales" restablece el directorio completo. Al seleccionar un programa, la aplicación activa Indicadores y abre su tabla.
 
-El programa seleccionado se conserva al cambiar entre las cuatro secciones. Indicadores y Reportes comparten el mismo selector y muestran siempre el mismo valor. Al entrar en Programas, se abre el Eje General correspondiente y se resalta el programa seleccionado; la opción vacía del selector elimina explícitamente esta selección compartida.
+El programa seleccionado se conserva al cambiar entre las cuatro secciones. Indicadores y Descargas comparten el mismo selector y muestran siempre el mismo valor. Al entrar en Programas, se abre el Eje General correspondiente y se resalta el programa seleccionado; la opción vacía del selector elimina explícitamente esta selección compartida.
 
 ### Recorrido de Inicio
 
@@ -206,7 +206,7 @@ El historial del navegador se sincroniza mediante `pushState`, `replaceState` y 
 
 ```text
 ?seccion=indicadores&programa=38&indicador=4
-?seccion=reportes&programa=38
+?seccion=descargas&programa=38
 ?seccion=metodologia
 ```
 
@@ -252,7 +252,7 @@ La interfaz ya no contiene buscador ni tarjetas de resumen global.
 
 `filteredPrograms` conserva actualmente una copia completa de los programas cargados. El nombre se mantiene en el estado, aunque ya no existe filtrado por búsqueda.
 
-`activateSection()` cambia la vista primaria sin borrar `selectedProgramId` entre Inicio, Programas, Indicadores y Reportes. Al entrar en Indicadores, Reportes o Programas reconstruye `selectedRector` y `selectedGeneral` desde el catálogo; en Programas también abre la agrupación correspondiente. Al entrar en Inicio limpia únicamente ese contexto visual. Metodología es una vista genérica y elimina programa, indicador, Rector y Eje General de su estado y URL.
+`activateSection()` cambia la vista primaria sin borrar `selectedProgramId` entre Inicio, Programas, Indicadores y Descargas. Al entrar en Indicadores, Descargas o Programas reconstruye `selectedRector` y `selectedGeneral` desde el catálogo; en Programas también abre la agrupación correspondiente. Al entrar en Inicio limpia únicamente ese contexto visual. Metodología es una vista genérica y elimina programa, indicador, Rector y Eje General de su estado y URL. La ruta histórica `reportes` se acepta como alias de entrada y se normaliza a `descargas`.
 
 `expandedProgramRector` conserva el Rector activo en Programas. Un valor `null` representa el directorio completo y la selección se incluye en el historial del navegador.
 
@@ -273,7 +273,7 @@ Al seleccionar un programa, `revealProgramInSidebar()` cierra las ramas previame
 }
 ```
 
-`ejeRector`, `ejeGeneral`, `numero`, `nombre` y `numeroIndicadores` provienen de la API oficial cuando está disponible. `js/catalog.js` aporta esos campos únicamente como respaldo local. Los programas con un arreglo vacío permanecen en Inicio, Programas y el sidebar, pero no aparecen como opciones normales en los selectores de Indicadores y Reportes.
+`ejeRector`, `ejeGeneral`, `numero`, `nombre` y `numeroIndicadores` provienen de la API oficial cuando está disponible. `js/catalog.js` aporta esos campos únicamente como respaldo local. Los programas con un arreglo vacío permanecen en Inicio, Programas y el sidebar, pero no aparecen como opciones normales en los selectores de Indicadores y Descargas.
 
 ### Indicador
 
@@ -347,7 +347,7 @@ La aplicación utiliza delegación de eventos mediante atributos `data-action`.
 | `toggle-program-rector` | Abre o cierra una agrupación y garantiza que solo exista un Rector desplegado. |
 | `select-general` | Abre o cierra inline los programas del Eje General. |
 | `select-program` | Activa Indicadores, abre el programa y revela su ruta en el sidebar. |
-| `select-program-picker` | Cambia el programa mostrado en Indicadores o Reportes. |
+| `select-program-picker` | Cambia el programa mostrado en Indicadores o Descargas. |
 | `toggle-ficha` | Abre o cierra la ficha de un indicador. |
 | `chart-mode` | Alterna entre gráfica anual e histórica. |
 | `annual-year` | Cambia el ejercicio mostrado en la comparación anual. |
