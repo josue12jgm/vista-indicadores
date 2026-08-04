@@ -14,7 +14,7 @@ export function getIndicators(programs) {
 
 export function calculateAverageProgress(programs) {
     const values = getIndicators(programs)
-        .map(indicator => Number.parseFloat(indicator.avanceProgramado))
+        .map(indicator => Number.parseFloat(indicator.avanceMeta))
         .filter(Number.isFinite);
 
     return values.length

@@ -389,7 +389,7 @@ test('el directorio abre y marca el programa seleccionado dentro de su Eje Gener
     assert.match(html, /data-id="20"[^>]*aria-current="true"/);
     assert.equal((html.match(/card-programa is-selected/g) || []).length, 1);
     assert.equal((html.match(/class="card-performance"/g) || []).length, 1);
-    assert.match(html, /87\.5%/);
+    assert.match(html, /40\.0%/);
     assert.match(html, /aria-expanded="true"/);
 });
 
