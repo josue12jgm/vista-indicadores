@@ -329,11 +329,11 @@ La clasificación se realiza con el avance anual calculado antes de presentarlo.
 | `resultadoAnual` | Último resultado reportado, resumen técnico, fichas y cálculos. |
 | `metaAnual` | Cumplimiento anual, comparación anual y fichas. |
 | `baseAnual` | Se conserva en los datos normalizados, pero no se consume directamente en la interfaz. |
-| `avanceProgramado` | Semáforo, promedios de las tarjetas y fichas descargables. |
-| `avanceMeta` | Columna y barra de avance hacia Meta 2027 y fichas descargables. |
+| `avanceProgramado` | Semáforo y fichas descargables. |
+| `avanceMeta` | Columna y barra de avance hacia Meta 2027, promedios de las tarjetas y fichas descargables. |
 | `semaforo` | Color y clasificación del cumplimiento anual. |
 
-En las tarjetas de Programas, el valor denominado **Avance** es el promedio de `avanceProgramado` de los indicadores que cuentan con un valor calculable. Los indicadores sin dato no participan en ese promedio. Las tarjetas de Ejes Rectores y Ejes Generales muestran únicamente sus conteos.
+En las tarjetas de Programas, el valor denominado **Avance** es el promedio de `avanceMeta` de los indicadores que cuentan con un valor calculable. Los indicadores sin dato no participan en ese promedio. Las tarjetas de Ejes Rectores y Ejes Generales muestran únicamente sus conteos.
 
 En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utiliza `avanceMeta`. Al abrir el resumen técnico de un indicador y seleccionar un periodo histórico, el cumplimiento anual y el semáforo se recalculan para ese año con su valor programado y su resultado observado.
 
