@@ -56,6 +56,7 @@ test('normaliza indicadores anidados y deriva sus métricas', () => {
     assert.equal(indicators.length, 4);
     assert.equal(first.id, '4');
     assert.equal(first.programaNumero, 38);
+    assert.equal(first.objetivoEspecifico, 'O.E. 1: Fortalecer la igualdad sustantiva entre mujeres y hombres.');
     assert.equal(first.sentido, 'Descendente');
     assert.equal(first.unidad, 'Razón');
     assert.equal(first.siglas, null);
@@ -63,6 +64,7 @@ test('normaliza indicadores anidados y deriva sus métricas', () => {
         nombre: 'Instituto para la Mujer Nayarita',
         siglas: 'INMUNAY'
     });
+    assert.equal(first.usuarioResponsable, 'enlace de indicadores de INMUNAY');
     assert.equal(first.lineaBase, 3.3);
     assert.equal(first.lineaBaseAnio, 2021);
     assert.equal(first.meta2027, 3);
@@ -92,6 +94,22 @@ test('acepta indicadores sin dependencia asignada', () => {
     const [indicator] = normalizeIndicatorsData(payload, 38);
 
     assert.equal(indicator.dependencia, null);
+});
+
+test('rechaza indicadores sin objetivo específico o usuario responsable', () => {
+    const payloadWithoutObjective = structuredClone(indicatorsPayload);
+    const payloadWithoutResponsibleUser = structuredClone(indicatorsPayload);
+    delete payloadWithoutObjective.data[0].objetivo_especifico;
+    delete payloadWithoutResponsibleUser.data[0].usuario_responsable;
+
+    assert.throws(
+        () => normalizeIndicatorsData(payloadWithoutObjective, 38),
+        /objetivo_especifico/i
+    );
+    assert.throws(
+        () => normalizeIndicatorsData(payloadWithoutResponsibleUser, 38),
+        /usuario_responsable/i
+    );
 });
 
 test('rechaza respuestas sin el envoltorio data', () => {

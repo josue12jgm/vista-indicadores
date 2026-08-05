@@ -222,6 +222,7 @@ function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
                     </div>
                     <div class="ficha-body">
                         <div class="ficha-fields">
+                            ${renderField('Objetivo específico', indicator.objetivoEspecifico, true)}
                             ${renderField('Descripción', indicator.descripcion, true)}
                             ${renderField('Sentido', indicator.sentido)}
                             ${renderField('Unidad', indicator.unidad ?? 'Valor')}
@@ -229,6 +230,7 @@ function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
                             ${renderField('Meta 2027', formatIndicatorValue(indicator.meta2027, indicator))}
                             ${renderField('Fórmula del indicador', indicator.formula, false, 'mono')}
                             ${renderField('Dependencia responsable', formatDependency(indicator.dependencia))}
+                            ${renderField('Responsable del reporte', indicator.usuarioResponsable)}
                             <div class="ficha-download-field">
                                 <button type="button" class="action-button action-button--secondary action-button--themed btn-download-ficha" data-action="download-ficha" data-id="${escapeHtml(indicator.id)}">
                                     <span class="material-symbols-outlined" aria-hidden="true">download</span>

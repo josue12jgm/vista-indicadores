@@ -25,7 +25,13 @@ const programs = Array.from({ length: 40 }, (_, index) => {
         ejeGeneral: 'Eje general',
         numeroIndicadores: number === 38 ? 1 : 0,
         indicadores: number === 38
-            ? [{ id: '4', nombre: 'Indicador de prueba', historico: [] }]
+            ? [{
+                id: '4',
+                nombre: 'Indicador de prueba',
+                objetivoEspecifico: 'Objetivo de prueba',
+                usuarioResponsable: 'Enlace responsable',
+                historico: []
+            }]
             : []
     };
 });
@@ -51,7 +57,7 @@ test('descarta la caché vencida o corrupta', () => {
         now: savedAt + PROGRAM_CACHE_MAX_AGE_MS + 1
     }), null);
 
-    storage.setItem('sira:programs-with-indicators:v3', '{contenido inválido');
+    storage.setItem('sira:programs-with-indicators:v4', '{contenido inválido');
     assert.equal(readProgramsCache({ storage, now: savedAt }), null);
 });
 

@@ -134,12 +134,20 @@ function normalizeIndicator(indicator, programNumber) {
         id,
         programaNumero: programNumber,
         nombre: requiredString(indicator.nombre, `indicador ${id}.nombre`),
+        objetivoEspecifico: requiredString(
+            indicator.objetivo_especifico,
+            `indicador ${id}.objetivo_especifico`
+        ),
         descripcion: nullableString(indicator.descripcion, `indicador ${id}.descripcion`),
         sentido: normalizeSense(indicator.tendencia_esperada, id),
         formula: nullableString(indicator.formula, `indicador ${id}.formula`),
         unidad: measure.unidad,
         siglas: measure.siglas,
         dependencia: normalizeDependency(indicator.dependencia, id),
+        usuarioResponsable: requiredString(
+            indicator.usuario_responsable,
+            `indicador ${id}.usuario_responsable`
+        ),
         lineaBase: baseline?.resultado ?? null,
         lineaBaseAnio: baseline?.anio ?? null,
         meta2027: target2027,

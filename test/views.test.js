@@ -22,6 +22,8 @@ const program = {
     indicadores: [{
         id: 'ind-1',
         nombre: 'Indicador de prueba',
+        objetivoEspecifico: 'Objetivo <específico> de prueba',
+        descripcion: 'Descripción del indicador',
         siglas: '%',
         lineaBase: 5,
         meta2027: 10,
@@ -37,6 +39,7 @@ const program = {
             nombre: 'Instituto de prueba',
             siglas: 'IP'
         },
+        usuarioResponsable: 'Enlace <responsable>',
         historico: [
             { anio: 2021, tipo: 'base', resultado: 5 },
             { anio: 2024, programado: 8, resultado: 7 }
@@ -62,8 +65,13 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.match(html, />7 %</);
     assert.match(html, /Línea base/);
     assert.match(html, />5 %</);
+    assert.match(html, /Objetivo específico/);
+    assert.match(html, /Objetivo &lt;específico&gt; de prueba/);
+    assert.match(html, /Descripción del indicador/);
     assert.match(html, /Dependencia responsable/);
     assert.match(html, /Instituto de prueba \(IP\)/);
+    assert.match(html, /Responsable del reporte/);
+    assert.match(html, /Enlace &lt;responsable&gt;/);
     assert.match(html, /Último resultado reportado/);
     assert.match(html, /Avance hacia Meta 2027/);
     assert.match(html, /Fórmula del indicador/);
@@ -77,7 +85,9 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.match(html, /data-action="close-missing-ficha-alert"/);
     assert.match(html, /aria-label="Cerrar alerta"[^>]*><span aria-hidden="true">×<\/span>/);
     assert.doesNotMatch(html, /Criterios de cálculo/);
-    assert.ok(html.indexOf('Dependencia responsable') < html.indexOf('Descargar ficha técnica'));
+    assert.ok(html.indexOf('Objetivo específico') < html.indexOf('Descripción'));
+    assert.ok(html.indexOf('Dependencia responsable') < html.indexOf('Responsable del reporte'));
+    assert.ok(html.indexOf('Responsable del reporte') < html.indexOf('Descargar ficha técnica'));
     assert.match(html, /aria-pressed="true">Anual/);
     assert.match(html, /data-annual-chart="ind-1"/);
     assert.match(html, /resultado anterior/i);
