@@ -1,6 +1,6 @@
 .report-panel {
     padding: 22px;
-    background: white;
+    background: var(--bg-surface);
     border: 1px solid var(--border);
     border-top: 4px solid var(--theme-bg);
     border-radius: var(--r-lg)
@@ -32,7 +32,7 @@
 }
 
 .report-program-header h3 {
-    color: var(--sira-navy);
+    color: var(--heading-color);
     font-size: 1.05rem;
     line-height: 1.35;
     overflow-wrap: anywhere
@@ -118,7 +118,7 @@
 .report-status {
     min-height: 20px;
     margin-top: 12px;
-    color: var(--sira-blue-deep);
+    color: var(--accent-text);
     font-size: .7rem;
     font-weight: 650
 }

@@ -8,6 +8,7 @@ import { createIndicatorController } from './controllers/indicatorController.js'
 import { createReportController } from './controllers/reportController.js';
 import { clearProgramsCache, readProgramsCache, writeProgramsCache } from './services/programCache.js';
 import { escapeHtml, formatValue } from './utils/format.js';
+import { createColorThemeController } from './utils/colorTheme.js';
 import { createThemeByRector, getEjeTheme as getTheme, getShortRectorLabel as getShortThemeLabel, themeStyle as getThemeStyle } from './utils/theme.js';
 import {
     activateSection,
@@ -44,6 +45,7 @@ let state = null;
 let indicatorLoadStatus = 'loading';
 let indicatorLoadMessage = '';
 let indicatorLoadNoticeTitle = '';
+let colorThemeController = null;
 
 const ui = {};
 const annualChart = createAnnualChart();
@@ -74,7 +76,8 @@ const clickActionHandlers = {
     'toggle-sidebar-rector': ({ value }) => toggleSidebarBranch(state.expandedSidebarRectors, value),
     'toggle-sidebar-general': ({ target }) => toggleSidebarGeneral(target),
     'close-sidebar': () => setSidebarOpen(false),
-    'toggle-sidebar-compact': () => toggleSidebarCompact()
+    'toggle-sidebar-compact': () => toggleSidebarCompact(),
+    'toggle-color-theme': () => colorThemeController?.toggle()
 };
 
 
@@ -100,6 +103,8 @@ async function init() {
     ui.sidebarToggle = document.getElementById('sidebar-toggle');
     ui.sidebarCollapse = document.getElementById('sidebar-collapse');
     ui.sidebarBackdrop = document.getElementById('sidebar-backdrop');
+    ui.colorThemeToggle = document.getElementById('color-theme-toggle');
+    ui.colorThemeIcon = document.getElementById('color-theme-icon');
 
     let cachedPrograms = readProgramsCache();
     try {
@@ -115,6 +120,8 @@ async function init() {
     restoreRoute(state, routeFromSearch(window.location.search));
     reconcileRoute(state, programsData, { validateIndicator: Boolean(cachedPrograms) });
     revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
+    colorThemeController = createColorThemeController({ onChange: handleColorThemeChange });
+    syncColorThemeControl(colorThemeController.theme);
 
     ui.sidebarToggle.addEventListener('click', () => setSidebarOpen(true));
     document.addEventListener('click', onActionClick);
@@ -156,6 +163,25 @@ async function init() {
     renderAll(false);
     syncBrowserHistory(true);
     revealRestoredContent();
+}
+
+function handleColorThemeChange(theme) {
+    syncColorThemeControl(theme);
+    if (state && ui.mainContent) {
+        renderProgramSidebar();
+        renderMainContent(false);
+    }
+}
+
+function syncColorThemeControl(theme) {
+    if (!ui.colorThemeToggle) return;
+
+    const isDark = theme === 'dark';
+    const title = isDark ? 'Activar modo claro' : 'Activar modo oscuro';
+    ui.colorThemeToggle.setAttribute('aria-pressed', String(isDark));
+    ui.colorThemeToggle.setAttribute('aria-label', title);
+    ui.colorThemeToggle.title = title;
+    ui.colorThemeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
 }
 
 function onActionClick(event) {

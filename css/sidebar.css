@@ -67,7 +67,7 @@
     justify-content:center;
     flex:0 0 auto;
     color:var(--petroleum-mid);
-    background:white;
+    background:var(--control-bg);
     border:1px solid var(--border);
     transition:var(--transition)
 }
@@ -102,7 +102,7 @@
 .sidebar-rector-toggle {
     padding:8px 7px;
     color:var(--theme-color);
-    background:white;
+    background:var(--bg-surface);
     font-size:.68rem;
     font-weight:800;
     line-height:1.35
@@ -220,7 +220,7 @@
 }
 
 .sidebar-trigger:focus-visible,.sidebar-close:focus-visible,.sidebar-collapse:focus-visible,.sidebar-node:focus-visible,.sidebar-program:focus-visible {
-    outline:3px solid rgba(26,135,186,.35);
+    outline:3px solid color-mix(in srgb,var(--focus-ring) 72%,transparent);
     outline-offset:2px
 }
 

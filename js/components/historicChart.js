@@ -32,6 +32,7 @@ export function createHistoricChart() {
         const targetColor = cssColor('--chart-target', '#E66023');
         const targetSoftColor = cssColor('--chart-target-soft', '#F2A17A');
         const gray = cssColor('--sem-gray', '#64748B');
+        const pointBorderColor = cssColor('--chart-point-border', '#FFFFFF');
         const axisUnit = typeof indicator.unidad === 'string' ? indicator.unidad.trim() : '';
         const tooltipUnit = typeof indicator.siglas === 'string' && indicator.siglas.trim()
             ? indicator.siglas.trim()
@@ -64,7 +65,7 @@ export function createHistoricChart() {
                         borderColor: themeColor,
                         backgroundColor: themeColor,
                         pointBackgroundColor: rows.map(point => point.isBaseline ? gray : themeColor),
-                        pointBorderColor: '#FFFFFF',
+                        pointBorderColor,
                         pointBorderWidth: 2,
                         pointRadius: 4,
                         pointHoverRadius: 6,

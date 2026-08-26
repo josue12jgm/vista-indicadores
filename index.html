@@ -7,12 +7,24 @@
     <title>SIRA · Seguimiento de Indicadores · Nayarit</title>
     <meta name="description"
         content="Seguimiento de Indicadores de Programas Derivados del Plan Estatal de Desarrollo 2021 - 2027.">
+    <script>
+        (() => {
+            const key = 'sira:color-theme:v1';
+            let storedTheme = null;
+            try { storedTheme = localStorage.getItem(key); } catch { }
+            const theme = storedTheme === 'light' || storedTheme === 'dark'
+                ? storedTheme
+                : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.dataset.theme = theme;
+            document.documentElement.style.colorScheme = theme;
+        })();
+    </script>
     <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&display=swap" rel="stylesheet">
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=csv,description,download,folder_zip,menu,monitoring">
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=csv,dark_mode,description,download,folder_zip,light_mode,menu,monitoring">
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/sidebar.css">
@@ -27,6 +39,10 @@
                 <span class="brand-acronym">SIRA</span>
                 <h1>Seguimiento de Indicadores de Programas Derivados del Plan Estatal de Desarrollo 2021 - 2027</h1>
             </div>
+            <button type="button" class="theme-toggle" id="color-theme-toggle" data-action="toggle-color-theme"
+                aria-pressed="false" title="Activar modo oscuro">
+                <span class="material-symbols-outlined" id="color-theme-icon" aria-hidden="true">dark_mode</span>
+            </button>
         </div>
     </header>
 

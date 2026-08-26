@@ -28,7 +28,8 @@ test('sirve y comprime los indicadores de la API local demostrativa', async t =>
     const page = await pageResponse.text();
     assert.match(page, /src="\/vendor\/chart\.js"/);
     assert.match(page, /src="\/vendor\/jszip\.js"/);
-    assert.match(page, /icon_names=csv,description,download,folder_zip,menu,monitoring/);
+    assert.match(page, /icon_names=csv,dark_mode,description,download,folder_zip,light_mode,menu,monitoring/);
+    assert.match(page, /data-action="toggle-color-theme"/);
     assert.match(page, /<link rel="icon" type="image\/x-icon" href="assets\/images\/favicon\.ico">/);
     assert.match(page, /<body class="sidebar-hidden">/);
     assert.match(page, /data-section="descargas">Descargas/);
