@@ -6,7 +6,9 @@ import {
     renderHistoricChart,
     renderIndicatorsView
 } from '../js/views/indicators.js';
+import { renderLandingView } from '../js/views/home.js';
 import {
+    renderDirectProgramsView,
     renderHomeView,
     renderProgramPicker,
     renderProgramSelection,
@@ -16,6 +18,9 @@ import { renderMethodologyView } from '../js/views/methodology.js';
 import { renderReportsView } from '../js/views/reports.js';
 
 const program = {
+    id: 20,
+    tipo: 'sectoriales',
+    key: 'sectoriales:20',
     numero: 20,
     nombre: 'Programa de prueba',
     ejeGeneral: 'Eje general',
@@ -46,6 +51,35 @@ const program = {
         ]
     }]
 };
+
+test('la portada presenta los cuatro accesos y el propósito institucional', () => {
+    const html = renderLandingView(false);
+
+    assert.match(html, /Seguimiento y evaluación del desarrollo estatal/);
+    assert.match(html, /Nayarit · 2021–2027/);
+    assert.match(html, /Consulta de indicadores/);
+    assert.equal((html.match(/data-action="select-program-type"/g) || []).length, 4);
+    assert.match(html, /href="\/sectoriales"/);
+    assert.match(html, /href="\/regionales"/);
+    assert.match(html, /href="\/especiales"/);
+    assert.match(html, /href="\/institucionales"/);
+    assert.match(html, /Evolución histórica/);
+    assert.match(html, /Avance de metas/);
+    assert.match(html, /Descarga de información/);
+});
+
+test('los tipos sin fuente de datos muestran un estado vacío específico', () => {
+    const html = renderDirectProgramsView({
+        programs: [],
+        programType: 'regionales',
+        loadStatus: 'loaded',
+        animate: false
+    });
+
+    assert.match(html, /Programas regionales/);
+    assert.match(html, /fuente de datos aún no publica programas regionales/);
+    assert.doesNotMatch(html, /material-symbols|data-action="select-program"/);
+});
 
 test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al DOM', () => {
     const html = renderIndicatorsView({
@@ -271,6 +305,7 @@ test('las vistas de navegación reciben datos y devuelven marcado autocontenido'
     const downloads = renderProgramSelection([navigationProgram], 'descargas', false);
 
     assert.match(home, /data-action="select-rector"/);
+    assert.doesNotMatch(home, /id="home-programs"|program-list-item/);
     assert.match(home, /Eje rector/);
     assert.match(home, />1<\/span>\s*<span class="r-stat-label">Programas/);
     assert.match(home, />1<\/span>\s*<span class="r-stat-label">Indicadores/);
@@ -315,8 +350,12 @@ test('los conteos sin indicadores reciben el estado visual vacío en todas las t
     });
 
     assert.equal((home.match(/class="r-stat is-zero"/g) || []).length, 1);
-    assert.equal((directory.match(/class="r-stat is-zero"/g) || []).length, 2);
+    assert.equal((directory.match(/class="r-stat is-zero"/g) || []).length, 1);
     assert.match(home, /class="r-stat is-zero">\s*<span class="r-stat-val">0<\/span>\s*<span class="r-stat-label">Indicadores/);
+    assert.match(directory, /class="r-stat is-zero">\s*<span class="r-stat-val">0<\/span>\s*<span class="r-stat-label">Indicadores/);
+    assert.match(directory, /class="card-programa card-programa--grid is-disabled" disabled aria-disabled="true"/);
+    assert.match(directory, /<span class="prog-empty">Sin indicadores<\/span>/);
+    assert.doesNotMatch(directory, /data-action="select-program" data-id="20"/);
 });
 
 test('el conteo de indicadores queda vacío mientras carga y conserva el estado de error', () => {
@@ -343,10 +382,40 @@ test('el conteo de indicadores queda vacío mientras carga y conserva el estado 
     assert.doesNotMatch(error, /is-loading/);
 });
 
+test('usa el conteo del catálogo antes de cargar el detalle del programa', () => {
+    const themeByRector = new Map([
+        ['Eje rector', { bg: '#fff', color: '#000', light: '#eee', text: '#111' }]
+    ]);
+    const catalogProgram = {
+        ...program,
+        ejeRector: 'Eje rector',
+        numeroIndicadores: 3,
+        indicadores: [],
+        indicatorsLoaded: false
+    };
+    const directory = renderProgramsDirectory({
+        programs: [catalogProgram],
+        themeByRector,
+        state: {
+            selectedRector: 'Eje rector',
+            selectedGeneral: catalogProgram.ejeGeneral,
+            selectedProgramId: null
+        },
+        loadStatus: 'loaded',
+        animate: false
+    });
+
+    assert.match(directory, /<span class="r-stat-val">3<\/span>\s*<span class="r-stat-label">Indicadores/);
+    assert.match(directory, /data-action="select-program" data-id="20"/);
+    assert.doesNotMatch(directory, /card-programa--grid is-disabled/);
+});
+
 test('el selector limita sus opciones y representa un programa vacío abierto desde el directorio', () => {
     const availableProgram = { ...program, ejeRector: 'Eje rector' };
     const emptyProgram = {
         ...availableProgram,
+        id: 21,
+        key: 'sectoriales:21',
         numero: 21,
         nombre: 'Programa sin datos',
         indicadores: []
@@ -361,11 +430,11 @@ test('el selector limita sus opciones y representa un programa vacío abierto de
 
     assert.match(html, /value="" selected disabled/);
     assert.match(html, /21\. Programa sin datos \(sin indicadores\)/);
-    assert.match(html, /<option value="20"/);
+    assert.match(html, /<option value="sectoriales:20"/);
     assert.doesNotMatch(html, /<option value="21"/);
 });
 
-test('el directorio abre y marca el programa seleccionado dentro de su Eje General', () => {
+test('el directorio marca el programa seleccionado y muestra un panel por Eje General', () => {
     const themeByRector = new Map([
         ['Rector seleccionado', {
             bg: '#123456',
@@ -376,7 +445,7 @@ test('el directorio abre y marca el programa seleccionado dentro de su Eje Gener
     ]);
     const programs = [
         { ...program, ejeRector: 'Rector seleccionado', ejeGeneral: 'General abierto' },
-        { ...program, numero: 21, nombre: 'Programa hermano', ejeRector: 'Rector seleccionado', ejeGeneral: 'General hermano' }
+        { ...program, id: 21, key: 'sectoriales:21', numero: 21, nombre: 'Programa hermano', ejeRector: 'Rector seleccionado', ejeGeneral: 'General hermano' }
     ];
     const html = renderProgramsDirectory({
         programs,
@@ -390,17 +459,18 @@ test('el directorio abre y marca el programa seleccionado dentro de su Eje Gener
         animate: false
     });
 
-    assert.match(html, /data-action="show-all-generals"/);
-    assert.match(html, /class="action-button action-button--secondary action-button--block-mobile directory-reset-button"/);
-    assert.match(html, /Mostrar todos los Ejes Generales/);
+    assert.doesNotMatch(html, /data-action="show-all-generals"/);
     assert.match(html, /id="programs-directory-heading" tabindex="-1">Rector seleccionado<\/h2>/);
-    assert.match(html, /General abierto/);
-    assert.match(html, /General hermano/);
+    assert.match(html, /role="tablist"/);
+    assert.match(html, /aria-selected="true"[^>]*data-general="General abierto"|data-general="General abierto"[^>]*aria-selected="true"|id="general-tab-0-0"[^>]*aria-selected="true"/);
+    assert.match(html, /data-general="General hermano"/);
     assert.match(html, /data-id="20"[^>]*aria-current="true"/);
-    assert.equal((html.match(/card-programa is-selected/g) || []).length, 1);
-    assert.equal((html.match(/class="card-performance"/g) || []).length, 1);
-    assert.match(html, /40\.0%/);
-    assert.match(html, /aria-expanded="true"/);
+    assert.equal((html.match(/card-programa--grid is-selected/g) || []).length, 1);
+    assert.match(html, /class="program-grid"/);
+    assert.doesNotMatch(html, /card-performance|card-progress/);
+    assert.doesNotMatch(html, /data-id="21"/);
+    assert.doesNotMatch(html, /aria-expanded|data-action="select-general"/);
+    assert.match(html, /role="tabpanel"[^>]*data-general="General abierto"|data-general="General abierto"[^>]*role="tabpanel"/);
 });
 
 test('el directorio completo omite el botón para mostrar todos', () => {
@@ -410,7 +480,7 @@ test('el directorio completo omite el botón para mostrar todos', () => {
     ]);
     const programs = [
         { ...program, ejeRector: 'Rector 1', ejeGeneral: 'General 1' },
-        { ...program, numero: 21, ejeRector: 'Rector 2', ejeGeneral: 'General 2' }
+        { ...program, id: 21, key: 'sectoriales:21', numero: 21, ejeRector: 'Rector 2', ejeGeneral: 'General 2' }
     ];
     const html = renderProgramsDirectory({
         programs,
@@ -423,8 +493,99 @@ test('el directorio completo omite el botón para mostrar todos', () => {
     assert.doesNotMatch(html, /data-action="show-all-generals"/);
     assert.match(html, /id="programs-directory-heading" tabindex="-1">Explora por Eje General<\/h2>/);
     assert.equal((html.match(/data-rector-group=/g) || []).length, 2);
-    assert.doesNotMatch(html, /inline-program-panel/);
+    assert.equal((html.match(/class="general-program-group"/g) || []).length, 2);
     assert.equal((html.match(/class="r-stat-label">Programas/g) || []).length, 2);
-    assert.equal((html.match(/class="r-stat-label">Indicadores/g) || []).length, 2);
+    assert.equal((html.match(/class="r-stat-label">Indicadores/g) || []).length, 4);
     assert.doesNotMatch(html, /card-performance|card-progress|>Avance</);
+});
+
+test('con eje rector activo se muestran tabs de Eje General y un solo panel de programas', () => {
+    const programs = [
+        { ...program, ejeRector: 'Rector', ejeGeneral: 'Educación' },
+        { ...program, id: 21, key: 'sectoriales:21', numero: 21, nombre: 'Programa de salud', ejeRector: 'Rector', ejeGeneral: 'Salud' },
+        { ...program, id: 22, key: 'sectoriales:22', numero: 22, nombre: 'Programa de cultura', ejeRector: 'Rector', ejeGeneral: 'Cultura' }
+    ];
+    const html = renderProgramsDirectory({
+        programs,
+        themeByRector: new Map(),
+        state: {
+            selectedRector: 'Rector',
+            selectedGeneral: null
+        },
+        loadStatus: 'loaded',
+        animate: false
+    });
+    const tabs = html.match(/role="tab"/g) || [];
+    const panels = html.split('role="tabpanel"').slice(1);
+
+    assert.equal(tabs.length, 3);
+    assert.equal(panels.length, 1);
+    assert.match(html, /aria-selected="true"/);
+    assert.match(html, /data-general="Educación"/);
+    assert.match(html, /data-general="Salud"/);
+    assert.match(html, /data-general="Cultura"/);
+    assert.match(html, /<h3 id="general-heading-0-0">Programas de Educación<\/h3>/);
+    assert.match(html, /data-id="20"/);
+    assert.doesNotMatch(html, /data-id="21"|data-id="22"/);
+    assert.match(html, /class="program-grid"/);
+    assert.doesNotMatch(html, /program-explorer|general-selector|aria-expanded|prog-number/);
+    assert.doesNotMatch(html, /data-action="select-general"/);
+});
+
+test('el primer Eje General queda activo cuando aún no hay selección y se puede cambiar de tab', () => {
+    const programs = [
+        { ...program, ejeRector: 'Rector', ejeGeneral: 'Primero' },
+        { ...program, id: 21, key: 'sectoriales:21', numero: 21, nombre: 'Segundo', ejeRector: 'Rector', ejeGeneral: 'Segundo' }
+    ];
+    const fallback = renderProgramsDirectory({
+        programs,
+        themeByRector: new Map(),
+        state: { selectedRector: 'Rector', selectedGeneral: null },
+        loadStatus: 'loaded',
+        animate: false
+    });
+    const switched = renderProgramsDirectory({
+        programs,
+        themeByRector: new Map(),
+        state: { selectedRector: 'Rector', selectedGeneral: 'Segundo' },
+        loadStatus: 'loaded',
+        animate: false
+    });
+
+    assert.match(fallback, /id="general-tab-0-0"[^>]*aria-selected="true"/);
+    assert.match(fallback, /data-general="Primero"/);
+    assert.match(switched, /id="general-tab-0-1"[^>]*aria-selected="true"/);
+    assert.match(switched, /data-id="21"/);
+    assert.doesNotMatch(switched, /data-id="20"/);
+    assert.match(switched, /Programas de Segundo/);
+});
+
+test('Sectoriales integra el selector de ejes rectores y el panel de tabs de programas', () => {
+    const programs = [
+        { ...program, ejeRector: 'Rector seleccionado', ejeGeneral: 'Educación' },
+        { ...program, id: 21, key: 'sectoriales:21', numero: 21, nombre: 'Programa de salud', ejeRector: 'Rector seleccionado', ejeGeneral: 'Salud' },
+        { ...program, id: 22, key: 'sectoriales:22', numero: 22, nombre: 'Programa de otro rector', ejeRector: 'Otro rector', ejeGeneral: 'Otro eje' }
+    ];
+    const html = renderHomeView({
+        programs,
+        themeByRector: new Map(),
+        state: {
+            selectedRector: 'Rector seleccionado',
+            selectedGeneral: null
+        },
+        loadStatus: 'loaded',
+        animate: false
+    });
+
+    assert.equal((html.match(/data-action="select-rector"/g) || []).length, 2);
+    assert.match(html, /aria-expanded="true" aria-controls="home-programs"/);
+    assert.match(html, /class="rector-selection-bar"/);
+    assert.match(html, /data-action="change-rector">Cambiar eje/);
+    assert.match(html, /id="home-programs"/);
+    assert.equal((html.match(/role="tab"/g) || []).length, 2);
+    assert.match(html, /class="program-grid"/);
+    assert.match(html, /data-id="20"/);
+    assert.doesNotMatch(html, /Programa de otro rector|data-section="programas"|card-performance/);
+    assert.doesNotMatch(html, /rector-selected-mark|data-id="21"/);
+    assert.doesNotMatch(html, /data-action="select-general"/);
 });

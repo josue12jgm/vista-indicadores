@@ -19,6 +19,9 @@ function createStorage() {
 const programs = Array.from({ length: 40 }, (_, index) => {
     const number = index + 1;
     return {
+        id: number,
+        tipo: 'sectoriales',
+        key: `sectoriales:${number}`,
         numero: number,
         nombre: `Programa ${number}`,
         ejeRector: 'Eje rector',
@@ -47,6 +50,37 @@ test('conserva y recupera programas durante la vigencia de la caché', () => {
     }), { programs, savedAt });
 });
 
+test('conserva catálogos con detalles pendientes de carga', () => {
+    const storage = createStorage();
+    const partialPrograms = programs.map(program => program.numero === 38
+        ? { ...program, indicadores: [], indicatorsLoaded: false }
+        : { ...program, indicatorsLoaded: true });
+
+    assert.equal(writeProgramsCache(partialPrograms, { storage, now: 1000 }), true);
+    assert.deepEqual(readProgramsCache({ storage, now: 1001 }), {
+        programs: partialPrograms,
+        savedAt: 1000
+    });
+});
+
+test('permite IDs y números repetidos cuando pertenecen a tipos diferentes', () => {
+    const storage = createStorage();
+    const mixedPrograms = [...programs, {
+        id: 38,
+        tipo: 'regionales',
+        key: 'regionales:38',
+        numero: 38,
+        nombre: 'Programa regional',
+        ejeRector: null,
+        ejeGeneral: null,
+        numeroIndicadores: 0,
+        indicadores: []
+    }];
+
+    assert.equal(writeProgramsCache(mixedPrograms, { storage, now: 1000 }), true);
+    assert.deepEqual(readProgramsCache({ storage, now: 1001 })?.programs, mixedPrograms);
+});
+
 test('descarta la caché vencida o corrupta', () => {
     const storage = createStorage();
     const savedAt = 1000;
@@ -57,7 +91,7 @@ test('descarta la caché vencida o corrupta', () => {
         now: savedAt + PROGRAM_CACHE_MAX_AGE_MS + 1
     }), null);
 
-    storage.setItem('sira:programs-with-indicators:v4', '{contenido inválido');
+    storage.setItem('sira:programs-with-indicators:v5', '{contenido inválido');
     assert.equal(readProgramsCache({ storage, now: savedAt }), null);
 });
 
@@ -66,6 +100,11 @@ test('descarta datos cacheados con una estructura interna inválida', () => {
     const invalidPrograms = [{ numero: 38, numeroIndicadores: 1, indicadores: [{ id: '4' }] }];
     writeProgramsCache(invalidPrograms, { storage, now: 1000 });
 
+    assert.equal(readProgramsCache({ storage, now: 1001 }), null);
+
+    const invalidLoadState = programs.map(program => ({ ...program }));
+    invalidLoadState[0].indicatorsLoaded = 'pendiente';
+    writeProgramsCache(invalidLoadState, { storage, now: 1000 });
     assert.equal(readProgramsCache({ storage, now: 1001 }), null);
 });
 

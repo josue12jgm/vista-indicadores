@@ -106,7 +106,8 @@ vista indicadores/
 | `js/utils/indicatorMetrics.js` | Centraliza el avance anual, avance hacia Meta 2027, normalización de nulos y semáforo. |
 | `js/utils/reportPackages.js` | Selecciona históricos y fichas oficiales exportables, agrega CSV y genera nombres de paquete. |
 | `js/utils/theme.js` | Define y asigna los cinco temas de color correspondientes a los Ejes Rectores. |
-| `js/views/programs.js` | Renderiza Inicio, el directorio de Programas y el selector compartido. |
+| `js/views/programs.js` | Renderiza los catálogos de programas y el selector compartido. |
+| `js/views/home.js` | Renderiza la portada institucional y sus accesos a los cuatro tipos de programa. |
 | `js/views/indicators.js` | Renderiza tabla, ficha, KPI y marcado de las gráficas de Indicadores. |
 | `js/views/methodology.js` | Renderiza la referencia técnica de cumplimiento anual y avance hacia Meta 2027. |
 | `js/views/reports.js` | Renderiza los dos paquetes de descarga de un programa. |
@@ -173,28 +174,29 @@ GET http://localhost:3210/api/indicadores/:id/historico
 
 ## Navegación
 
-La navegación primaria contiene cuatro secciones estables:
+La navegación primaria contiene cuatro tipos de programa y una acción global:
 
 ```text
-Inicio | Programas | Indicadores | Descargas
+Inicio | Sectoriales | Regionales | Especiales | Institucionales | Descargas
 ```
 
-- Inicio presenta los cinco Ejes Rectores; al seleccionar uno, Programas muestra únicamente sus Ejes Generales.
-- Programas presenta los 13 Ejes Generales y sus 40 programas agrupados por Rector, aunque no tengan indicadores.
-- Indicadores y Descargas limitan sus selectores a los programas que devolvieron indicadores.
+- Inicio presenta el propósito del sistema y accesos directos a los cuatro catálogos.
+- Sectoriales presenta los cinco Ejes Rectores y, al seleccionar uno, sus Ejes Generales como pestañas y una rejilla de programas.
+- Regionales, Especiales e Institucionales muestran directamente sus programas; mientras no exista soporte en la API, presentan un estado vacío específico.
+- Indicadores se abre desde un programa. Su selector contextual y Descargas se limitan a programas que devolvieron indicadores.
 - Descargas genera por programa un ZIP con las fichas oficiales disponibles en la API y otro ZIP con un CSV histórico por indicador.
 - Metodología es una vista contextual independiente, accesible debajo de la tabla de Indicadores y sin botón en la navegación primaria.
 
-Programas muestra todos los grupos de Ejes Generales o solo el grupo del Rector seleccionado. Dentro del grupo, solo un Eje General puede permanecer desplegado; sus tarjetas se colocan en una columna izquierda y sus programas aparecen a la derecha. Cuando existe un filtro por Rector, la acción "Mostrar todos los Ejes Generales" restablece el directorio completo. Al seleccionar un programa, la aplicación activa Indicadores y abre su tabla.
+Con un Eje Rector seleccionado, los Ejes Generales se muestran como pestañas con el conteo de programas; solo el panel del eje activo permanece visible y sus programas se presentan en una rejilla de tarjetas. Si aún no hay selección, el primer Eje General queda activo. Los programas sin indicadores se muestran deshabilitados con el aviso "Sin indicadores". Al seleccionar un programa con indicadores, la aplicación activa Indicadores y abre su tabla. La acción "Cambiar eje" regresa al selector de Ejes Rectores.
 
-El programa seleccionado se conserva al cambiar entre las cuatro secciones. Indicadores y Descargas comparten el mismo selector y muestran siempre el mismo valor. Al entrar en Programas, se abre el Eje General correspondiente y se resalta el programa seleccionado; la opción vacía del selector elimina explícitamente esta selección compartida.
+La navegación primaria ofrece Sectoriales, Regionales, Especiales e Institucionales, más una acción global de Descargas. Cambiar de tipo reinicia Rector, Eje General, programa e indicador. Indicadores se abre desde una tarjeta de programa y conserva un selector contextual para cambiar de programa.
 
-### Recorrido de Inicio
+### Recorrido de Sectoriales
 
 ```text
-Inicio
-└── Eje Rector → Programas
-    └── Eje General expandido
+Sectoriales
+└── Eje Rector
+    └── Pestaña de Eje General
         └── Programa → Indicadores
             └── Indicador
                 └── Ficha técnica
@@ -202,24 +204,26 @@ Inicio
                     └── Histórico
 ```
 
-El historial del navegador se sincroniza mediante `pushState`, `replaceState` y el evento `popstate`. La URL conserva `seccion`, `programa`, `indicador`, `rector` y `general` según el contenido visible. Esto permite recargar, compartir enlaces y usar Atrás o Adelante sin perder la sección, el programa, el Eje General abierto o el indicador expandido.
+El historial del navegador se sincroniza mediante `pushState`, `replaceState` y el evento `popstate`. Las rutas canónicas conservan tipo, programa e indicador. La selección intermedia de Rector y Eje General permanece en el estado de la sesión, pero no forma parte de la URL.
 
 ```text
-?seccion=indicadores&programa=38&indicador=4
-?seccion=descargas&programa=38
-?seccion=metodologia
+/
+/sectoriales/38/4
+/regionales/programa-id/indicador-id
+/descargas/sectoriales/38
+/metodologia
 ```
 
-Los parámetros se conservan durante la carga inicial y se validan cuando llega el listado oficial. Un indicador inexistente se elimina de la ruta sin descartar su programa; un programa inexistente conserva la sección y muestra su selector hasta que termina la validación.
+Las URLs antiguas con parámetros de consulta siguen aceptándose como rutas sectoriales y se normalizan a su pathname canónico. Un indicador inexistente se elimina sin descartar su programa; un programa inexistente regresa al catálogo de su tipo.
 
 ## Flujo de inicialización
 
 1. Express sirve `index.html` desde `http://localhost:3210`.
 2. `index.html` carga `js/app.js` como módulo.
 3. `app.js` restaura una caché completa válida o crea el respaldo de 40 programas desde `js/catalog.js`.
-4. La ruta se restaura desde `window.location.search` sin descartar programas mientras la fuente oficial sigue cargando.
+4. La ruta se restaura desde `window.location.pathname`; las URLs heredadas todavía se leen desde `window.location.search`.
 5. `api.js` consulta el listado oficial completo mediante el proxy, con un timeout de 10 segundos.
-6. Los indicadores de cada programa se solicitan en paralelo y se normalizan al modelo interno.
+6. Los indicadores se solicitan de forma diferida al abrir un programa y se normalizan al modelo interno.
 7. Los programas oficiales reemplazan el respaldo local y se guardan durante una hora en la caché del navegador.
 8. La ruta se reconcilia con los indicadores cargados y se descartan identificadores inexistentes.
 9. Los selectores omiten programas sin indicadores, pero la navegación estructural conserva los 40 programas.
@@ -233,8 +237,9 @@ La interfaz ya no contiene buscador ni tarjetas de resumen global.
 
 ```js
 {
-    activeSection: 'inicio',
-    viewLevel: 'rectores',
+    activeSection: 'portada',
+    selectedProgramType: 'sectoriales',
+    viewLevel: 'portada',
     selectedRector: null,
     selectedGeneral: null,
     selectedProgramId: null,
@@ -252,7 +257,7 @@ La interfaz ya no contiene buscador ni tarjetas de resumen global.
 
 `filteredPrograms` conserva actualmente una copia completa de los programas cargados. El nombre se mantiene en el estado, aunque ya no existe filtrado por búsqueda.
 
-`activateSection()` cambia la vista primaria sin borrar `selectedProgramId` entre Inicio, Programas, Indicadores y Descargas. Al entrar en Indicadores, Descargas o Programas reconstruye `selectedRector` y `selectedGeneral` desde el catálogo; en Programas también abre la agrupación correspondiente. Al entrar en Inicio limpia únicamente ese contexto visual. Metodología es una vista genérica y elimina programa, indicador, Rector y Eje General de su estado y URL. La ruta histórica `reportes` se acepta como alias de entrada y se normaliza a `descargas`.
+`selectProgramType()` cambia el catálogo activo y limpia los niveles inferiores. `activateSection()` administra las vistas contextuales de Indicadores, Descargas y Metodología. Al abrir un sectorial, Rector y Eje General se reconstruyen desde el catálogo; los otros tipos no utilizan esos niveles.
 
 `expandedProgramRector` conserva el Rector activo en Programas. Un valor `null` representa el directorio completo y la selección se incluye en el historial del navegador.
 
@@ -264,8 +269,11 @@ Al seleccionar un programa, `revealProgramInSidebar()` cierra las ramas previame
 
 ```js
 {
-    ejeRector: String,
-    ejeGeneral: String,
+    id: String | Number,
+    tipo: 'sectoriales' | 'regionales' | 'especiales' | 'institucionales',
+    key: String,
+    ejeRector: String | null,
+    ejeGeneral: String | null,
     numero: Number,
     nombre: String,
     numeroIndicadores: Number,
@@ -273,7 +281,7 @@ Al seleccionar un programa, `revealProgramInSidebar()` cierra las ramas previame
 }
 ```
 
-`ejeRector`, `ejeGeneral`, `numero`, `nombre` y `numeroIndicadores` provienen de la API oficial cuando está disponible. `js/catalog.js` aporta esos campos únicamente como respaldo local. Los programas con un arreglo vacío permanecen en Inicio, Programas y el sidebar, pero no aparecen como opciones normales en los selectores de Indicadores y Descargas.
+`key` combina tipo e ID para evitar colisiones. `ejeRector` y `ejeGeneral` son obligatorios únicamente para sectoriales. La API oficial todavía entrega solo ese tipo; el contrato propuesto para ampliarla está en `docs/API_TIPOS_PROGRAMA.md`.
 
 ### Indicador
 
@@ -323,7 +331,8 @@ Al seleccionar un programa, `revealProgramInSidebar()` cierra las ramas previame
 | `renderPrimaryNavigation()` | Marca la sección primaria activa. |
 | `renderProgramSidebar()` | Inserta el árbol jerárquico generado por `views/sidebar.js`. |
 | `renderMainContent()` | Selecciona el renderer correspondiente al nivel actual. |
-| `views/programs.js` | Genera Inicio, las filas de Rectores, sus paneles y el selector compartido. |
+| `views/programs.js` | Genera las filas de Rectores, sus paneles y el selector compartido. |
+| `views/home.js` | Genera la portada institucional y los accesos a tipos de programa. |
 | `views/indicators.js` | Genera tabla, filas, ficha, KPI y marcado anual/histórico. |
 | `views/methodology.js` | Genera la vista metodológica y su navegación de regreso a Indicadores. |
 | `components/historicChart.js` | Convierte el marcado histórico en una gráfica Chart.js y destruye instancias anteriores. |
@@ -346,8 +355,8 @@ La aplicación utiliza delegación de eventos mediante atributos `data-action`.
 | --- | --- |
 | `select-section` | Cambia de sección conservando el programa seleccionado. |
 | `select-rector` | Activa Programas y desplaza la vista hasta la fila del Eje Rector. |
-| `toggle-program-rector` | Abre o cierra una agrupación y garantiza que solo exista un Rector desplegado. |
-| `select-general` | Abre o cierra inline los programas del Eje General. |
+| `change-rector` | Regresa al selector de Ejes Rectores. |
+| `select-general-tab` | Activa la pestaña del Eje General y muestra su panel de programas. |
 | `select-program` | Activa Indicadores, abre el programa y revela su ruta en el sidebar. |
 | `select-program-picker` | Cambia el programa mostrado en Indicadores o Descargas. |
 | `toggle-ficha` | Abre o cierra la ficha de un indicador. |
@@ -362,7 +371,7 @@ La aplicación utiliza delegación de eventos mediante atributos `data-action`.
 | `toggle-sidebar-compact` | Reduce o expande el ancho del sidebar en escritorio. |
 | `close-sidebar` | Cierra el drawer lateral en pantallas pequeñas. |
 
-La tecla `Escape` cierra el drawer móvil. Las filas de indicadores también responden a `Enter` y barra espaciadora.
+La tecla `Escape` cierra el drawer móvil. Las filas de indicadores también responden a `Enter` y barra espaciadora. Las pestañas de Eje General responden a las flechas izquierda/derecha y a `Home`/`End` según el patrón ARIA de tabs.
 
 ## Organización visual
 

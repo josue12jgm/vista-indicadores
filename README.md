@@ -1,4 +1,4 @@
-# SIRA - Seguimiento de Indicadores Sectoriales
+# SIRA - Seguimiento de Indicadores de Programas
 
 SIRA es una aplicación web para consultar programas e indicadores derivados del Plan Estatal de Desarrollo 2021-2027. La navegación organiza la información por Eje Rector, Eje General y Programa, y permite consultar avances, históricos, fichas técnicas y paquetes de descarga.
 
@@ -6,7 +6,9 @@ El frontend utiliza HTML, CSS y JavaScript nativo. Express sirve la aplicación,
 
 ## Funcionalidades
 
-- Navegación por Ejes Rectores, Ejes Generales y Programas.
+- Navegación por programas sectoriales, regionales, especiales e institucionales.
+- Portada institucional con accesos directos a los cuatro tipos de programa.
+- Clasificación de los sectoriales por Ejes Rectores y Ejes Generales.
 - Consulta de indicadores por programa.
 - Comparación anual entre meta programada y resultado observado.
 - Seguimiento del avance hacia Meta 2027.
@@ -134,17 +136,23 @@ Estas rutas demostrativas se mantienen separadas del proxy `/api/consulta`, que 
 
 ## Navegación persistente
 
-La sección y el contenido visible se reflejan en parámetros de la URL:
+El tipo, el programa y el indicador visible se reflejan en rutas cortas:
 
 ```text
 /
-?seccion=programas&rector=Ejes+Transversales&general=Igualdad+e+Inclusión
-?seccion=indicadores&programa=38&indicador=4
-?seccion=descargas&programa=38
-?seccion=metodologia
+/sectoriales
+/sectoriales/38
+/sectoriales/38/4
+/regionales
+/especiales
+/institucionales
+/descargas/sectoriales/38
+/metodologia
 ```
 
-Al recargar, la aplicación restaura la sección, el programa, el Eje General abierto y el indicador expandido. Los parámetros se validan contra el catálogo y los datos cargados; las referencias inexistentes se descartan sin impedir el resto de la navegación. Atrás y Adelante leen la URL como fuente de verdad. La ruta anterior `?seccion=reportes` se normaliza automáticamente a `?seccion=descargas`.
+Al recargar, la aplicación restaura el tipo, el programa y el indicador expandido. Las referencias inexistentes se descartan sin impedir el resto de la navegación. Atrás y Adelante leen la URL como fuente de verdad. Las URLs anteriores basadas en `?seccion=...` se interpretan como sectoriales y se normalizan a la ruta canónica.
+
+La API oficial todavía publica únicamente el catálogo sectorial. El contrato propuesto para incorporar la variable `tipo` está documentado en [`docs/API_TIPOS_PROGRAMA.md`](docs/API_TIPOS_PROGRAMA.md).
 
 ## Formato numérico
 

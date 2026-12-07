@@ -28,7 +28,21 @@ app.use('/assets', express.static(path.join(rootDir, 'assets'), staticOptions));
 app.use('/css', express.static(path.join(rootDir, 'css'), staticOptions));
 app.use('/js', express.static(path.join(rootDir, 'js'), staticOptions));
 
-app.get(['/', '/index.html'], (_req, res) => {
+app.get([
+    '/',
+    '/index.html',
+    '/sectoriales',
+    '/sectoriales/*',
+    '/regionales',
+    '/regionales/*',
+    '/especiales',
+    '/especiales/*',
+    '/institucionales',
+    '/institucionales/*',
+    '/descargas',
+    '/descargas/*',
+    '/metodologia'
+], (_req, res) => {
     res.sendFile(path.join(rootDir, 'index.html'));
 });
 

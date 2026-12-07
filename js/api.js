@@ -1,5 +1,10 @@
 import { applyIndicatorMetrics } from './utils/indicatorMetrics.js';
-import { normalizeEjeRector } from './catalog.js';
+import {
+    DEFAULT_PROGRAM_TYPE,
+    createProgramKey,
+    getProgramType,
+    normalizeEjeRector
+} from './catalog.js';
 
 const REQUIRED_PROGRAM_NUMBERS = Array.from({ length: 40 }, (_, index) => index + 1);
 
@@ -159,7 +164,10 @@ function normalizeIndicator(indicator, programNumber) {
     return applyIndicatorMetrics(normalized);
 }
 
-export function normalizeProgramsData(payload) {
+export function normalizeProgramsData(payload, programType = DEFAULT_PROGRAM_TYPE) {
+    const type = getProgramType(programType);
+    if (!type) throw new TypeError('El tipo de programa no es válido');
+
     const data = responseList(payload, 'programas');
     const programNumbers = new Set();
 
@@ -176,14 +184,22 @@ export function normalizeProgramsData(payload) {
         if (!Number.isInteger(indicatorCount) || indicatorCount < 0) {
             throw new TypeError(`El número de indicadores del programa ${number} no es válido`);
         }
-        const rector = requiredString(program.eje_rector, `programa ${number}.eje_rector`);
+        const rector = type.hierarchical
+            ? requiredString(program.eje_rector, `programa ${number}.eje_rector`)
+            : nullableString(program.eje_rector, `programa ${number}.eje_rector`);
+        const general = type.hierarchical
+            ? requiredString(program.eje_general, `programa ${number}.eje_general`)
+            : nullableString(program.eje_general, `programa ${number}.eje_general`);
         programNumbers.add(number);
 
         return {
+            id: program.id ?? number,
+            tipo: type.id,
+            key: createProgramKey(type.id, program.id ?? number),
             numero: number,
             nombre: requiredString(program.nombre, `programa ${number}.nombre`),
-            ejeRector: normalizeEjeRector(rector),
-            ejeGeneral: requiredString(program.eje_general, `programa ${number}.eje_general`),
+            ejeRector: rector ? normalizeEjeRector(rector) : null,
+            ejeGeneral: general,
             numeroIndicadores: indicatorCount,
             indicadores: []
         };
@@ -258,13 +274,17 @@ async function fetchJson(url, { timeoutMs, resource }) {
     }
 }
 
-export async function loadProgramsData({ baseUrl = '', timeoutMs = 10000 } = {}) {
+export async function loadProgramsData({
+    baseUrl = '',
+    timeoutMs = 10000,
+    programType = DEFAULT_PROGRAM_TYPE
+} = {}) {
     const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
     const payload = await fetchJson(`${normalizedBaseUrl}/api/consulta/programas`, {
         timeoutMs,
         resource: 'programas'
     });
-    return normalizeProgramsData(payload);
+    return normalizeProgramsData(payload, programType);
 }
 
 export async function loadIndicatorsData({ programNumber, baseUrl = '', timeoutMs = 10000 } = {}) {
@@ -281,13 +301,18 @@ export async function loadIndicatorsData({ programNumber, baseUrl = '', timeoutM
     return normalizeIndicatorsData(payload, number);
 }
 
-export async function loadProgramsWithIndicators(options = {}) {
+export async function loadProgramsCatalog(options = {}) {
     const programs = await loadProgramsData(options);
     const programNumbers = new Set(programs.map(program => program.numero));
     const missingPrograms = REQUIRED_PROGRAM_NUMBERS.filter(number => !programNumbers.has(number));
     if (missingPrograms.length) {
         throw new Error(`El listado oficial está incompleto; faltan los programas ${missingPrograms.join(', ')}`);
     }
+    return programs;
+}
+
+export async function loadProgramsWithIndicators(options = {}) {
+    const programs = await loadProgramsCatalog(options);
     const availablePrograms = programs.filter(program => program.numeroIndicadores > 0);
     const detailResults = await Promise.allSettled(availablePrograms.map(async program => ({
         ...program,

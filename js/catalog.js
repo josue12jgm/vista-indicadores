@@ -1,4 +1,21 @@
 /** Catálogo institucional usado para construir la navegación sin consultar la API. */
+export const DEFAULT_PROGRAM_TYPE = 'sectoriales';
+
+export const PROGRAM_TYPES = Object.freeze([
+    Object.freeze({ id: 'sectoriales', apiValue: 'sectorial', label: 'Programas sectoriales', shortLabel: 'Sectoriales', hierarchical: true }),
+    Object.freeze({ id: 'regionales', apiValue: 'regional', label: 'Programas regionales', shortLabel: 'Regionales', hierarchical: false }),
+    Object.freeze({ id: 'especiales', apiValue: 'especial', label: 'Programas especiales', shortLabel: 'Especiales', hierarchical: false }),
+    Object.freeze({ id: 'institucionales', apiValue: 'institucional', label: 'Programas institucionales', shortLabel: 'Institucionales', hierarchical: false })
+]);
+
+export function getProgramType(type) {
+    return PROGRAM_TYPES.find(item => item.id === type) || null;
+}
+
+export function createProgramKey(type, id) {
+    return `${type}:${id}`;
+}
+
 const ejeRectorAliases = new Map([
     ['Desarrollo Regional Sostenible para el Bienestar', 'Desarrollo Regional Sostenible']
 ]);
@@ -54,6 +71,9 @@ export const programCatalog = Object.freeze(catalogEntries.map(entry => {
     const [ejeRector, ejeGeneral, numero, nombre] = entry.split(' / ');
 
     return Object.freeze({
+        id: Number(numero),
+        tipo: DEFAULT_PROGRAM_TYPE,
+        key: createProgramKey(DEFAULT_PROGRAM_TYPE, numero),
         ejeRector,
         ejeGeneral,
         numero: Number(numero),

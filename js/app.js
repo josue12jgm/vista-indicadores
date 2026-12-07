@@ -1,6 +1,6 @@
 /** Punto de entrada del tablero y orquestación de sus vistas. */
-import { loadProgramsWithIndicators, mergeCatalogWithPrograms } from './api.js';
-import { programCatalog } from './catalog.js';
+import { loadIndicatorsData, loadProgramsCatalog, mergeCatalogWithPrograms } from './api.js';
+import { DEFAULT_PROGRAM_TYPE, PROGRAM_TYPES, programCatalog } from './catalog.js';
 import { createAnnualChart } from './components/annualChart.js';
 import { createHistoricChart } from './components/historicChart.js';
 import { INDICATORS_API_BASE_URL } from './config.js';
@@ -13,15 +13,14 @@ import { createThemeByRector, getEjeTheme as getTheme, getShortRectorLabel as ge
 import {
     activateSection,
     createAppState,
-    programDirectoryPrograms,
+    findProgram,
     reconcileRoute,
     restoreRoute,
-    routeFromSearch,
+    routeFromLocation,
     revealProgramInSidebar,
     routeSnapshot,
     routeUrl,
-    showAllProgramGenerals as showAllProgramGeneralsState,
-    toggleProgramRector as toggleProgramRectorState
+    selectProgramType as selectProgramTypeState,
 } from './state.js';
 import {
     renderAnnualChart,
@@ -29,12 +28,14 @@ import {
     renderHistoricChart,
     renderIndicatorsView
 } from './views/indicators.js';
+import { renderLandingView } from './views/home.js';
 import { renderMethodologyView } from './views/methodology.js';
 import {
+    renderDirectProgramsView,
     renderHomeView,
     renderProgramPicker as renderProgramPickerView,
-    renderProgramSelection as renderProgramSelectionView,
-    renderProgramsDirectory
+    renderProgramsDirectory,
+    renderProgramSelection as renderProgramSelectionView
 } from './views/programs.js';
 import { renderReportsView } from './views/reports.js';
 import { renderSidebar } from './views/sidebar.js';
@@ -46,12 +47,19 @@ let indicatorLoadStatus = 'loading';
 let indicatorLoadMessage = '';
 let indicatorLoadNoticeTitle = '';
 let colorThemeController = null;
+const indicatorRequests = new Map();
 
 const ui = {};
 const annualChart = createAnnualChart();
 const historicChart = createHistoricChart();
-const getSelectedProgram = () => programsData.find(item => item.numero === state?.selectedProgramId);
-const getProgramsWithIndicators = () => programsData.filter(program => program.indicadores?.length > 0);
+const getSelectedProgram = () => findProgram(
+    programsData,
+    state?.selectedProgramType,
+    state?.selectedProgramId
+);
+const getProgramsWithIndicators = () => programsData.filter(program =>
+    program.numeroIndicadores > 0 || program.indicadores?.length > 0
+);
 const indicatorController = createIndicatorController({
     getSelectedProgram,
     apiBaseUrl: INDICATORS_API_BASE_URL
@@ -62,11 +70,11 @@ const reportController = createReportController({
 });
 const clickActionHandlers = {
     'select-section': ({ section }) => selectSection(section),
+    'select-program-type': ({ programType }) => selectProgramType(programType),
     'select-rector': ({ value }) => selectRector(value),
-    'toggle-program-rector': ({ value }) => toggleProgramRector(value),
-    'select-general': ({ value, rector }) => selectGeneral(value, rector),
-    'select-program': ({ id }) => selectProgram(Number(id)),
-    'show-all-generals': () => showAllProgramGenerals(),
+    'change-rector': () => revealRectorSelector(),
+    'select-general-tab': ({ general }) => selectGeneralTab(general),
+    'select-program': ({ id }) => selectProgram(id),
     'toggle-ficha': ({ id }) => toggleFicha(id),
     'chart-mode': ({ id, mode }) => setFichaChartMode(id, mode),
     'download-ficha': ({ id }) => indicatorController.downloadFicha(id),
@@ -94,6 +102,68 @@ function themeStyle(theme) {
     return getThemeStyle(theme);
 }
 
+function prepareCachedPrograms(programs) {
+    return programs.map(program => ({
+        ...program,
+        indicatorsLoaded: program.numeroIndicadores === 0 || program.indicatorsLoaded !== false,
+        indicatorLoadError: false
+    }));
+}
+
+function prepareCatalogPrograms(apiPrograms) {
+    return mergeCatalogWithPrograms(programCatalog, apiPrograms).map(program => ({
+        ...program,
+        indicatorsLoaded: program.numeroIndicadores === 0,
+        indicatorLoadError: false
+    }));
+}
+
+function programIndicatorLoadStatus(program) {
+    if (indicatorLoadStatus !== 'loaded') return indicatorLoadStatus;
+    if (program.indicatorLoadError) return 'error';
+    return program.indicatorsLoaded === false ? 'loading' : 'loaded';
+}
+
+async function ensureProgramIndicators(programNumber) {
+    const program = findProgram(programsData, state.selectedProgramType, programNumber);
+    if (!program || program.indicatorsLoaded !== false || program.numeroIndicadores === 0) return;
+    if (program.tipo !== DEFAULT_PROGRAM_TYPE) return;
+    const requestKey = program.key;
+    if (indicatorRequests.has(requestKey)) return indicatorRequests.get(requestKey);
+
+    program.indicatorLoadError = false;
+    if (String(state?.selectedProgramId) === String(programNumber)) renderMainContent(false);
+
+    const request = loadIndicatorsData({
+        baseUrl: INDICATORS_API_BASE_URL,
+        programNumber: program.numero
+    }).then(indicators => {
+        program.indicadores = indicators;
+        program.numeroIndicadores = indicators.length;
+        program.indicatorsLoaded = true;
+        program.indicatorLoadError = false;
+        writeProgramsCache(programsData);
+    }).catch(() => {
+        program.indicatorLoadError = true;
+    }).finally(() => {
+        indicatorRequests.delete(requestKey);
+        if (String(state?.selectedProgramId) !== String(programNumber)) return;
+
+        reconcileRoute(state, programsData, { validateIndicator: program.indicatorsLoaded });
+        renderProgramSidebar();
+        renderMainContent(false);
+        revealRestoredContent();
+    });
+
+    indicatorRequests.set(requestKey, request);
+    return request;
+}
+
+function ensureSelectedProgramIndicators() {
+    if (!['indicadores', 'descargas'].includes(state.activeSection) || !state.selectedProgramId) return;
+    void ensureProgramIndicators(state.selectedProgramId);
+}
+
 async function init() {
     ui.primaryNav = document.getElementById('primary-nav');
     ui.mainContent = document.getElementById('main-content');
@@ -108,7 +178,9 @@ async function init() {
 
     let cachedPrograms = readProgramsCache();
     try {
-        programsData = cachedPrograms?.programs || mergeCatalogWithPrograms(programCatalog, []);
+        programsData = cachedPrograms
+            ? prepareCachedPrograms(cachedPrograms.programs)
+            : mergeCatalogWithPrograms(programCatalog, []);
     } catch {
         clearProgramsCache();
         cachedPrograms = null;
@@ -117,9 +189,13 @@ async function init() {
     indicatorLoadStatus = cachedPrograms ? 'loaded' : 'loading';
     themeByRector = createThemeByRector(programsData);
     state = createAppState(programsData);
-    restoreRoute(state, routeFromSearch(window.location.search));
-    reconcileRoute(state, programsData, { validateIndicator: Boolean(cachedPrograms) });
-    revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
+    restoreRoute(state, routeFromLocation(window.location.pathname, window.location.search));
+    const restoredProgram = getSelectedProgram();
+    reconcileRoute(state, programsData, {
+        validateIndicator: Boolean(cachedPrograms) && restoredProgram?.indicatorsLoaded !== false,
+        validateProgram: state.selectedProgramType !== DEFAULT_PROGRAM_TYPE || Boolean(cachedPrograms)
+    });
+    revealProgramInSidebar(state, restoredProgram);
     colorThemeController = createColorThemeController({ onChange: handleColorThemeChange });
     syncColorThemeControl(colorThemeController.theme);
 
@@ -132,27 +208,19 @@ async function init() {
     renderAll(true);
     syncBrowserHistory(true);
 
-    try {
-        const { programs: apiPrograms, failedProgramNumbers } = await loadProgramsWithIndicators({
-            baseUrl: INDICATORS_API_BASE_URL
-        });
-        if (!failedProgramNumbers.length) writeProgramsCache(apiPrograms);
-        programsData = apiPrograms;
-        themeByRector = createThemeByRector(programsData);
-        state.filteredPrograms = [...programsData];
-        indicatorLoadStatus = 'loaded';
-        indicatorLoadMessage = failedProgramNumbers.length
-            ? `No fue posible actualizar los indicadores de los programas ${failedProgramNumbers.join(', ')}.`
-            : '';
-        indicatorLoadNoticeTitle = failedProgramNumbers.length ? 'Actualización parcial' : '';
-        reconcileRoute(state, programsData, { validateIndicator: true });
-        revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
-    } catch (error) {
-        if (cachedPrograms) {
-            const savedAt = new Date(cachedPrograms.savedAt).toLocaleString('es-MX');
-            indicatorLoadMessage = `No fue posible actualizar los indicadores. Se muestran los datos guardados del ${savedAt}.`;
-            indicatorLoadNoticeTitle = 'Datos guardados';
-        } else {
+    if (!cachedPrograms) {
+        try {
+            const apiPrograms = await loadProgramsCatalog({ baseUrl: INDICATORS_API_BASE_URL });
+            programsData = prepareCatalogPrograms(apiPrograms);
+            writeProgramsCache(programsData);
+            themeByRector = createThemeByRector(programsData);
+            state.filteredPrograms = [...programsData];
+            indicatorLoadStatus = 'loaded';
+            indicatorLoadMessage = '';
+            indicatorLoadNoticeTitle = '';
+            reconcileRoute(state, programsData, { validateProgram: true });
+            revealProgramInSidebar(state, getSelectedProgram());
+        } catch (error) {
             indicatorLoadStatus = 'error';
             indicatorLoadMessage = error.message || 'Verifica que el servidor de indicadores esté disponible.';
             indicatorLoadNoticeTitle = '';
@@ -163,6 +231,7 @@ async function init() {
     renderAll(false);
     syncBrowserHistory(true);
     revealRestoredContent();
+    ensureSelectedProgramIndicators();
 }
 
 function handleColorThemeChange(theme) {
@@ -204,7 +273,7 @@ function onActionChange(event) {
     if (target) setFichaAnnualYear(target.dataset.id, target.value);
 
     const programPicker = event.target.closest('[data-action="select-program-picker"]');
-    if (programPicker) selectProgramForSection(Number(programPicker.value), programPicker.dataset.section);
+    if (programPicker) selectProgramForSection(programPicker.value, programPicker.dataset.section);
 
 }
 
@@ -212,6 +281,13 @@ function onActionKeydown(event) {
     if (event.key === 'Escape' && state.sidebarOpen) {
         setSidebarOpen(false);
         ui.sidebarToggle.focus();
+        return;
+    }
+
+    const tab = event.target.closest?.('[role="tab"][data-action="select-general-tab"]');
+    if (tab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        moveTabFocus(tab, event.key);
         return;
     }
 
@@ -224,6 +300,27 @@ function onActionKeydown(event) {
     row.click();
 }
 
+function moveTabFocus(currentTab, key) {
+    const tablist = currentTab.closest('[role="tablist"]');
+    if (!tablist) return;
+
+    const tabs = [...tablist.querySelectorAll('[role="tab"][data-action="select-general-tab"]')];
+    const index = tabs.indexOf(currentTab);
+    if (index < 0) return;
+
+    let nextIndex = index;
+    if (key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    else if (key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (key === 'Home') nextIndex = 0;
+    else if (key === 'End') nextIndex = tabs.length - 1;
+
+    const nextTab = tabs[nextIndex];
+    if (!nextTab || nextTab === currentTab) return;
+
+    nextTab.focus();
+    nextTab.click();
+}
+
 function renderAll(animateMain = true) {
     renderPrimaryNavigation();
     renderProgramSidebar();
@@ -231,6 +328,14 @@ function renderAll(animateMain = true) {
 }
 
 function renderPrimaryNavigation() {
+    ui.primaryNav.querySelectorAll('[data-program-type]').forEach(link => {
+        const isActive = ['inicio', 'indicadores'].includes(state.activeSection)
+            && link.dataset.programType === state.selectedProgramType;
+        link.classList.toggle('active', isActive);
+        if (isActive) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+    });
+
     ui.primaryNav.querySelectorAll('[data-section]').forEach(button => {
         const isActive = button.dataset.section === state.activeSection;
         button.classList.toggle('active', isActive);
@@ -240,7 +345,10 @@ function renderPrimaryNavigation() {
 }
 
 function renderProgramSidebar() {
-    ui.sidebarTree.innerHTML = renderSidebar(state.filteredPrograms, state, themeByRector)
+    const sidebarPrograms = state.filteredPrograms.filter(program => (
+        program.tipo === state.selectedProgramType && program.ejeRector && program.ejeGeneral
+    ));
+    ui.sidebarTree.innerHTML = renderSidebar(sidebarPrograms, state, themeByRector)
         || '<p class="sidebar-empty">Sin programas disponibles.</p>';
 }
 
@@ -299,14 +407,19 @@ function syncBrowserHistory(replace = false) {
     window.history[method]({ appRoute: route }, '', routeUrl(window.location.href, route));
 }
 
-function onBrowserHistoryChange() {
-    restoreRoute(state, routeFromSearch(window.location.search));
-    reconcileRoute(state, programsData, { validateIndicator: indicatorLoadStatus === 'loaded' });
-    revealProgramInSidebar(state, programsData.find(program => program.numero === state.selectedProgramId));
+function onBrowserHistoryChange(event) {
+    restoreRoute(state, event.state?.appRoute || routeFromLocation(window.location.pathname, window.location.search));
+    const selectedProgram = getSelectedProgram();
+    reconcileRoute(state, programsData, {
+        validateIndicator: indicatorLoadStatus === 'loaded' && selectedProgram?.indicatorsLoaded !== false,
+        validateProgram: indicatorLoadStatus === 'loaded'
+    });
+    revealProgramInSidebar(state, selectedProgram);
 
     renderAll(false);
     syncBrowserHistory(true);
     revealRestoredContent();
+    ensureSelectedProgramIndicators();
 }
 
 function revealRestoredContent() {
@@ -324,8 +437,10 @@ function revealRestoredContent() {
             return;
         }
 
-        if (state.activeSection === 'programas' && state.selectedGeneral) {
-            document.querySelector('.inline-program-panel')?.scrollIntoView({
+        if (state.activeSection === 'inicio' && state.selectedGeneral) {
+            const panel = [...ui.mainContent.querySelectorAll('.general-program-group')]
+                .find(item => item.dataset.rector === state.selectedRector && item.dataset.general === state.selectedGeneral);
+            panel?.scrollIntoView({
                 behavior: 'auto',
                 block: 'nearest'
             });
@@ -347,26 +462,38 @@ function commitNavigation(animate = true) {
     syncBrowserHistory();
 }
 
+function selectProgramType(programType) {
+    if (!PROGRAM_TYPES.some(item => item.id === programType)) return;
+    if (!selectProgramTypeState(state, programType)) return;
+    setSidebarOpen(false);
+    commitNavigation();
+}
+
 function selectSection(section) {
     const previousSection = state.activeSection;
     if (!activateSection(state, section)) return;
 
     setSidebarOpen(false);
     commitNavigation();
+    ensureSelectedProgramIndicators();
 
     if (section === 'metodologia') {
         window.requestAnimationFrame(revealMethodologyHeading);
+    } else if (section === 'portada') {
+        window.requestAnimationFrame(() => {
+            document.getElementById('home-landing-title')?.focus({ preventScroll: true });
+        });
     } else if (previousSection === 'metodologia' && section === 'indicadores') {
         window.requestAnimationFrame(() => {
             document.getElementById('indicadores-heading')?.focus({ preventScroll: true });
         });
-    } else if (section === 'programas' && state.selectedProgramId) {
+    } else if (section === 'inicio' && state.selectedProgramId) {
         window.requestAnimationFrame(focusSelectedProgram);
     }
 }
 
 function selectRector(name) {
-    state.activeSection = 'programas';
+    state.activeSection = 'inicio';
     state.expandedProgramRector = name;
     state.selectedRector = name;
     state.selectedGeneral = null;
@@ -375,56 +502,49 @@ function selectRector(name) {
     commitNavigation();
 
     window.requestAnimationFrame(() => {
-        const group = [...ui.mainContent.querySelectorAll('[data-rector-group]')]
-            .find(item => item.dataset.rectorGroup === name);
-        if (!group) return;
-
-        group.focus({ preventScroll: true });
-        group.scrollIntoView({ behavior: reducedMotionBehavior(), block: 'start' });
+        document.getElementById('programs-directory-heading')?.focus({ preventScroll: true });
+        document.getElementById('home-programs')?.scrollIntoView({ behavior: reducedMotionBehavior(), block: 'start' });
     });
 }
 
-function selectGeneral(name, rector = null) {
-    const selectedRector = rector || state.selectedRector;
-    const isOpen = state.selectedRector === selectedRector && state.selectedGeneral === name;
-
-    state.activeSection = 'programas';
-    state.expandedProgramRector = selectedRector;
-    state.selectedRector = selectedRector;
-    state.selectedGeneral = isOpen ? null : name;
-    state.expandedIndicatorId = null;
-    state.viewLevel = isOpen ? 'generales' : 'programas';
-    commitNavigation(false);
-
-    window.requestAnimationFrame(() => {
-        const card = [...ui.mainContent.querySelectorAll('.card-general[data-rector]')]
-            .find(item => item.dataset.rector === selectedRector && item.dataset.value === name);
-        card?.focus({ preventScroll: true });
-
-        if (!isOpen) {
-            document.querySelector('.inline-program-panel')?.scrollIntoView({
-                behavior: reducedMotionBehavior(),
-                block: 'nearest'
+function selectGeneralTab(general) {
+    if (!general || general === state.selectedGeneral) {
+        if (general) {
+            window.requestAnimationFrame(() => {
+                document.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
             });
         }
+        return;
+    }
+
+    state.selectedGeneral = general;
+    state.viewLevel = 'programas';
+    state.expandedIndicatorId = null;
+
+    const homePrograms = document.getElementById('home-programs');
+    if (homePrograms) {
+        homePrograms.innerHTML = renderProgramsDirectory({
+            programs: programsData.filter(program => program.ejeRector === state.selectedRector),
+            themeByRector,
+            state,
+            loadStatus: indicatorLoadStatus,
+            animate: false
+        });
+        syncBrowserHistory();
+    } else {
+        commitNavigation(false);
+    }
+
+    window.requestAnimationFrame(() => {
+        document.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
     });
 }
 
-function toggleProgramRector(name) {
-    state.activeSection = 'programas';
-    state.expandedIndicatorId = null;
-    toggleProgramRectorState(state, name);
-    commitNavigation(false);
-
-    window.requestAnimationFrame(() => {
-        const toggle = [...ui.mainContent.querySelectorAll('[data-action="toggle-program-rector"]')]
-            .find(item => item.dataset.value === name);
-        toggle?.focus({ preventScroll: true });
-        toggle?.closest('.rector-general-group')?.scrollIntoView({
-            behavior: reducedMotionBehavior(),
-            block: 'nearest'
-        });
-    });
+function revealRectorSelector() {
+    const selector = document.getElementById('rector-selector');
+    const selected = selector?.querySelector('.card-rector[aria-expanded="true"]');
+    selected?.focus({ preventScroll: true });
+    selector?.scrollIntoView({ behavior: reducedMotionBehavior(), block: 'start' });
 }
 
 function reducedMotionBehavior() {
@@ -440,35 +560,28 @@ function focusSelectedProgram() {
     card.scrollIntoView({ behavior: reducedMotionBehavior(), block: 'nearest' });
 }
 
-function showAllProgramGenerals() {
-    showAllProgramGeneralsState(state);
-    setSidebarOpen(false);
-    commitNavigation(false);
-
-    window.requestAnimationFrame(() => {
-        ui.mainContent.querySelector('#programs-directory-heading')?.focus({ preventScroll: true });
-    });
-}
-
 function selectProgram(id) {
-    const program = programsData.find(item => item.numero === id);
+    const program = findProgram(programsData, state.selectedProgramType, id);
     if (!program) return;
 
-    state.selectedRector = program.ejeRector;
-    state.selectedGeneral = program.ejeGeneral;
-    state.selectedProgramId = id;
+    state.selectedRector = program.ejeRector ?? null;
+    state.selectedGeneral = program.ejeGeneral ?? null;
+    state.selectedProgramId = String(program.id ?? program.numero);
     state.expandedIndicatorId = null;
     state.activeSection = 'indicadores';
     state.viewLevel = 'indicadores';
     revealProgramInSidebar(state, program);
     setSidebarOpen(false);
     commitNavigation();
+    ensureSelectedProgramIndicators();
 }
 
 function selectProgramForSection(id, section) {
     if (!['indicadores', 'descargas'].includes(section)) return;
 
-    const program = programsData.find(item => item.numero === id);
+    const [type, ...idParts] = String(id).split(':');
+    const selectedId = idParts.join(':');
+    const program = findProgram(programsData, type, selectedId);
     if (!program) {
         state.activeSection = section;
         state.viewLevel = 'indicadores';
@@ -482,22 +595,24 @@ function selectProgramForSection(id, section) {
 
     state.activeSection = section;
     state.viewLevel = 'indicadores';
-    state.selectedRector = program.ejeRector;
-    state.selectedGeneral = program.ejeGeneral;
-    state.selectedProgramId = program.numero;
+    state.selectedProgramType = program.tipo;
+    state.selectedRector = program.ejeRector ?? null;
+    state.selectedGeneral = program.ejeGeneral ?? null;
+    state.selectedProgramId = String(program.id ?? program.numero);
     state.expandedIndicatorId = null;
     revealProgramInSidebar(state, program);
     commitNavigation();
+    ensureSelectedProgramIndicators();
 }
 
 function renderMainContent(animate = true) {
     annualChart.destroy();
     historicChart.destroy();
 
-    if (state.activeSection === 'programas') {
-        renderGeneralDirectory(programDirectoryPrograms(state), animate);
+    if (state.activeSection === 'portada') {
+        ui.mainContent.innerHTML = renderLandingView(animate);
     } else if (state.activeSection === 'indicadores') {
-        const program = programsData.find(item => item.numero === state.selectedProgramId);
+        const program = getSelectedProgram();
         if (program) renderIndicadores(program, animate);
         else renderProgramSelection('indicadores', animate);
     } else if (state.activeSection === 'descargas') {
@@ -505,10 +620,14 @@ function renderMainContent(animate = true) {
     } else if (state.activeSection === 'metodologia') {
         ui.mainContent.innerHTML = renderMethodologyView(animate);
     } else {
-        renderRectores(state.filteredPrograms, animate);
+        renderProgramTypeDirectory(animate);
     }
 
-    if (state.activeSection !== 'metodologia' && (indicatorLoadStatus !== 'loaded' || indicatorLoadMessage)) {
+    if (
+        ['inicio', 'indicadores', 'descargas'].includes(state.activeSection)
+        && state.selectedProgramType === DEFAULT_PROGRAM_TYPE
+        && (indicatorLoadStatus !== 'loaded' || indicatorLoadMessage)
+    ) {
         ui.mainContent.insertAdjacentHTML('afterbegin', renderIndicatorLoadNotice());
     }
 }
@@ -521,7 +640,7 @@ function renderIndicatorLoadNotice() {
         : indicatorLoadNoticeTitle || (cached ? 'Datos guardados' : 'Cargando indicadores');
     const message = failed || cached
         ? indicatorLoadMessage
-        : 'Consultando los programas e indicadores disponibles.';
+        : 'Consultando los programas disponibles.';
 
     return `
         <div class="data-notice ${failed ? 'is-error' : ''}" role="${failed ? 'alert' : 'status'}">
@@ -530,22 +649,12 @@ function renderIndicatorLoadNotice() {
         </div>`;
 }
 
-function renderGeneralDirectory(programs, animate = true) {
-    ui.mainContent.innerHTML = renderProgramsDirectory({
-        programs,
-        themeByRector,
-        state,
-        loadStatus: indicatorLoadStatus,
-        animate
-    });
-}
-
 function renderProgramSelection(section, animate = true) {
     ui.mainContent.innerHTML = renderProgramSelectionView(getProgramsWithIndicators(), section, animate);
 }
 
 function renderProgramPicker(section, selectedProgramId = null, animationClass = '') {
-    const selectedProgram = programsData.find(program => program.numero === selectedProgramId);
+    const selectedProgram = findProgram(programsData, state.selectedProgramType, selectedProgramId);
     return renderProgramPickerView(
         getProgramsWithIndicators(),
         section,
@@ -555,11 +664,23 @@ function renderProgramPicker(section, selectedProgramId = null, animationClass =
     );
 }
 
-function renderRectores(programs, animate = true) {
-    ui.mainContent.innerHTML = renderHomeView({
+function renderProgramTypeDirectory(animate = true) {
+    const programs = state.filteredPrograms.filter(program => program.tipo === state.selectedProgramType);
+    if (state.selectedProgramType === DEFAULT_PROGRAM_TYPE) {
+        ui.mainContent.innerHTML = renderHomeView({
+            programs,
+            themeByRector,
+            state,
+            loadStatus: indicatorLoadStatus,
+            animate
+        });
+        return;
+    }
+
+    ui.mainContent.innerHTML = renderDirectProgramsView({
         programs,
-        themeByRector,
-        loadStatus: indicatorLoadStatus,
+        programType: state.selectedProgramType,
+        loadStatus: 'loaded',
         animate
     });
 }
@@ -571,10 +692,10 @@ function renderIndicadores(program, animate = true) {
 
     ui.mainContent.innerHTML = renderIndicatorsView({
         program,
-        pickerMarkup: renderProgramPicker('indicadores', program.numero, animationClass),
+        pickerMarkup: renderProgramPicker('indicadores', program.id ?? program.numero, animationClass),
         methodologyHref: routeUrl(window.location.href, { activeSection: 'metodologia' }),
         themeStyle: themeStyle(theme),
-        loadStatus: program.indicatorLoadError ? 'error' : indicatorLoadStatus,
+        loadStatus: programIndicatorLoadStatus(program),
         expandedIndicatorId: state.expandedIndicatorId,
         chartModes: state.fichaChartModes,
         annualYears: state.fichaAnnualYears,
@@ -590,7 +711,7 @@ function renderIndicadores(program, animate = true) {
 }
 
 function renderDescargas(animate = true) {
-    const program = programsData.find(item => item.numero === state.selectedProgramId);
+    const program = getSelectedProgram();
     if (!program) {
         renderProgramSelection('descargas', animate);
         return;
@@ -601,9 +722,9 @@ function renderDescargas(animate = true) {
 
     ui.mainContent.innerHTML = renderReportsView({
         program,
-        pickerMarkup: renderProgramPicker('descargas', program.numero, animationClass),
+        pickerMarkup: renderProgramPicker('descargas', program.id ?? program.numero, animationClass),
         themeStyle: themeStyle(theme),
-        indicatorLoadStatus: program.indicatorLoadError ? 'error' : indicatorLoadStatus,
+        indicatorLoadStatus: programIndicatorLoadStatus(program),
         downloadActive: reportController.isActive(),
         animate
     });
@@ -642,7 +763,7 @@ function setFichaAnnualYear(id, year) {
 }
 
 function updateFichaChart(id) {
-    const program = programsData.find(item => item.numero === state.selectedProgramId);
+    const program = getSelectedProgram();
     const indicator = program?.indicadores?.find(item => item.id === id);
     const ficha = document.getElementById(`ficha-${id}`);
     const chartBody = ficha?.querySelector('.chart-body');

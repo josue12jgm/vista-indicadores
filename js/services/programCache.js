@@ -1,9 +1,10 @@
-const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v4';
-const PROGRAM_CACHE_VERSION = 4;
+const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v5';
+const PROGRAM_CACHE_VERSION = 5;
 const LEGACY_PROGRAM_CACHE_KEYS = [
     'sira:programs-with-indicators:v1',
     'sira:programs-with-indicators:v2',
-    'sira:programs-with-indicators:v3'
+    'sira:programs-with-indicators:v3',
+    'sira:programs-with-indicators:v4'
 ];
 const REQUIRED_PROGRAM_NUMBERS = Array.from({ length: 40 }, (_, index) => index + 1);
 export const PROGRAM_CACHE_MAX_AGE_MS = 60 * 60 * 1000;
@@ -23,27 +24,37 @@ function resolveStorage(options) {
 function validCachedPrograms(programs) {
     if (!Array.isArray(programs)) return false;
 
-    const programNumbers = new Set();
+    const programKeys = new Set();
+    const sectorialNumbers = new Set();
+    const validTypes = new Set(['sectoriales', 'regionales', 'especiales', 'institucionales']);
     const validPrograms = programs.every(program => {
+        const isSectorial = program?.tipo === 'sectoriales';
         if (
             !program
             || typeof program !== 'object'
             || Array.isArray(program)
             || !Number.isInteger(program.numero)
             || program.numero <= 0
-            || programNumbers.has(program.numero)
+            || (typeof program.id !== 'number' && typeof program.id !== 'string')
+            || !String(program.id).trim()
+            || typeof program.tipo !== 'string'
+            || !validTypes.has(program.tipo)
+            || program.key !== `${program.tipo}:${program.id}`
+            || programKeys.has(program.key)
             || !Number.isInteger(program.numeroIndicadores)
             || program.numeroIndicadores < 0
+            || (Object.hasOwn(program, 'indicatorsLoaded') && typeof program.indicatorsLoaded !== 'boolean')
             || typeof program.nombre !== 'string'
             || !program.nombre.trim()
-            || typeof program.ejeRector !== 'string'
-            || !program.ejeRector.trim()
-            || typeof program.ejeGeneral !== 'string'
-            || !program.ejeGeneral.trim()
+            || (isSectorial && (typeof program.ejeRector !== 'string' || !program.ejeRector.trim()))
+            || (isSectorial && (typeof program.ejeGeneral !== 'string' || !program.ejeGeneral.trim()))
+            || (!isSectorial && program.ejeRector != null)
+            || (!isSectorial && program.ejeGeneral != null)
             || !Array.isArray(program.indicadores)
         ) return false;
 
-        programNumbers.add(program.numero);
+        programKeys.add(program.key);
+        if (isSectorial) sectorialNumbers.add(program.numero);
         const indicatorIds = new Set();
         return program.indicadores.every(indicator => {
             const id = typeof indicator?.id === 'string' ? indicator.id.trim() : '';
@@ -64,7 +75,7 @@ function validCachedPrograms(programs) {
             return true;
         });
     });
-    return validPrograms && REQUIRED_PROGRAM_NUMBERS.every(number => programNumbers.has(number));
+    return validPrograms && REQUIRED_PROGRAM_NUMBERS.every(number => sectorialNumbers.has(number));
 }
 
 export function readProgramsCache(options = {}) {

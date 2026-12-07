@@ -19,49 +19,57 @@
             document.documentElement.style.colorScheme = theme;
         })();
     </script>
-    <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico">
+    <link rel="icon" type="image/x-icon" href="/assets/images/favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&display=swap" rel="stylesheet">
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=csv,dark_mode,description,download,folder_zip,light_mode,menu,monitoring">
-    <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/sidebar.css">
-    <link rel="stylesheet" href="css/components/reports.css">
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/sidebar.css">
+    <link rel="stylesheet" href="/css/components/reports.css">
+    <link rel="stylesheet" href="/css/styles.css">
 </head>
 
 <body class="sidebar-hidden">
-    <header class="app-header">
-        <div class="header-content">
-            <div class="header-brand">
-                <span class="brand-acronym">SIRA</span>
-                <h1>Seguimiento de Indicadores de Programas Derivados del Plan Estatal de Desarrollo 2021 - 2027</h1>
+    <div class="app-header-shell">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-brand">
+                    <span class="brand-acronym">SIRA</span>
+                    <h1>Seguimiento de Indicadores de Programas Derivados del Plan Estatal de Desarrollo 2021 - 2027</h1>
+                </div>
+                <button type="button" class="theme-toggle" id="color-theme-toggle" data-action="toggle-color-theme"
+                    aria-pressed="false" title="Activar modo oscuro">
+                    <span class="material-symbols-outlined" id="color-theme-icon" aria-hidden="true">dark_mode</span>
+                </button>
             </div>
-            <button type="button" class="theme-toggle" id="color-theme-toggle" data-action="toggle-color-theme"
-                aria-pressed="false" title="Activar modo oscuro">
-                <span class="material-symbols-outlined" id="color-theme-icon" aria-hidden="true">dark_mode</span>
-            </button>
-        </div>
-    </header>
+        </header>
 
-    <div class="identity-rule" aria-hidden="true">
-        <span class="identity-orange"></span>
-        <span class="identity-blue"></span>
+        <div class="identity-rule" aria-hidden="true">
+            <span class="identity-orange"></span>
+            <span class="identity-blue"></span>
+        </div>
     </div>
 
     <div class="nav-bar-wrapper">
         <div class="primary-nav-bar">
             <nav class="primary-nav" id="primary-nav" aria-label="Navegación principal">
-                <button type="button" class="primary-nav-item" data-action="select-section"
-                    data-section="inicio">Inicio</button>
-                <button type="button" class="primary-nav-item" data-action="select-section"
-                    data-section="programas">Programas</button>
-                <button type="button" class="primary-nav-item" data-action="select-section"
-                    data-section="indicadores">Indicadores</button>
-                <button type="button" class="primary-nav-item" data-action="select-section"
-                    data-section="descargas">Descargas</button>
+                <div class="program-type-tabs">
+                    <a class="primary-nav-item" href="/" data-action="select-section"
+                        data-section="portada">Inicio</a>
+                    <a class="primary-nav-item" href="/sectoriales" data-action="select-program-type"
+                        data-program-type="sectoriales">Sectoriales</a>
+                    <a class="primary-nav-item" href="/regionales" data-action="select-program-type"
+                        data-program-type="regionales">Regionales</a>
+                    <a class="primary-nav-item" href="/especiales" data-action="select-program-type"
+                        data-program-type="especiales">Especiales</a>
+                    <a class="primary-nav-item" href="/institucionales" data-action="select-program-type"
+                        data-program-type="institucionales">Institucionales</a>
+                </div>
+                <a class="primary-nav-item primary-nav-utility" href="/descargas" data-action="select-section"
+                    data-section="descargas">Descargas</a>
             </nav>
         </div>
     </div>
@@ -122,7 +130,7 @@
 
     <script src="/vendor/chart.js"></script>
     <script src="/vendor/jszip.js"></script>
-    <script type="module" src="js/app.js"></script>
+    <script type="module" src="/js/app.js"></script>
 </body>
 
 </html>

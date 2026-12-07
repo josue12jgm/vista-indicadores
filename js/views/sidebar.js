@@ -27,11 +27,15 @@ export function renderSidebar(programs, state, themeByRector) {
                                     <span>${escapeHtml(general)}</span>
                                 </button>
                                 <div class="sidebar-programs ${generalOpen ? 'is-expanded' : ''}" id="${programsId}" ${generalOpen ? '' : 'hidden'}>
-                                    ${generalPrograms.map(program => `
-                                        <button type="button" class="sidebar-program ${state.selectedProgramId === program.numero ? 'active' : ''}" data-action="select-program" data-id="${escapeHtml(program.numero)}" ${state.selectedProgramId === program.numero ? 'aria-current="page"' : ''}>
+                                    ${generalPrograms.map(program => {
+        const id = program.id ?? program.numero;
+        const selected = String(state.selectedProgramId) === String(id);
+        return `
+                                        <button type="button" class="sidebar-program ${selected ? 'active' : ''}" data-action="select-program" data-id="${escapeHtml(id)}" ${selected ? 'aria-current="page"' : ''}>
                                             <span class="sidebar-program-number">${escapeHtml(program.numero)}</span>
                                             <span>${escapeHtml(program.nombre)}</span>
-                                        </button>`).join('')}
+                                        </button>`;
+    }).join('')}
                                 </div>
                             </div>`;
                     }).join('')}

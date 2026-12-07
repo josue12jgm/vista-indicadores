@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { programCatalog } from '../js/catalog.js';
 import { groupBy } from '../js/utils/collections.js';
 
-test('la portada de Programas crea una fila por Rector y conserva sus Ejes Generales', () => {
+test('el catálogo sectorial crea una fila por Rector y conserva sus Ejes Generales', () => {
     const rectorGroups = groupBy(programCatalog, program => program.ejeRector);
     const generalCounts = [...rectorGroups.values()].map(programs => (
         groupBy(programs, program => program.ejeGeneral).size

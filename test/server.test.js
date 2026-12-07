@@ -30,12 +30,21 @@ test('sirve y comprime los indicadores de la API local demostrativa', async t =>
     assert.match(page, /src="\/vendor\/jszip\.js"/);
     assert.match(page, /icon_names=csv,dark_mode,description,download,folder_zip,light_mode,menu,monitoring/);
     assert.match(page, /data-action="toggle-color-theme"/);
-    assert.match(page, /<link rel="icon" type="image\/x-icon" href="assets\/images\/favicon\.ico">/);
+    assert.match(page, /<link rel="icon" type="image\/x-icon" href="\/assets\/images\/favicon\.ico">/);
     assert.match(page, /<body class="sidebar-hidden">/);
+    assert.match(page, /data-section="portada">Inicio/);
     assert.match(page, /data-section="descargas">Descargas/);
+    assert.match(page, /data-program-type="sectoriales">Sectoriales/);
+    assert.match(page, /data-program-type="regionales">Regionales/);
+    assert.match(page, /data-program-type="especiales">Especiales/);
+    assert.match(page, /data-program-type="institucionales">Institucionales/);
     assert.doesNotMatch(page, /breadcrumb-progress/);
     assert.doesNotMatch(page, /id="breadcrumbs"|class="breadcrumbs"/);
     assert.equal((page.match(/class="identity-rule"/g) || []).length, 2);
+
+    const directRouteResponse = await fetch(`http://127.0.0.1:${port}/sectoriales/38/4`);
+    assert.equal(directRouteResponse.status, 200);
+    assert.doesNotMatch(await directRouteResponse.text(), /id="breadcrumbs"|class="breadcrumbs"/);
 
     const faviconResponse = await fetch(`http://127.0.0.1:${port}/assets/images/favicon.ico`);
     const favicon = new Uint8Array(await faviconResponse.arrayBuffer());

@@ -14,6 +14,9 @@ export function renderReportsView({
     const csvIndicators = indicatorsWithHistory(indicators);
     const animationClass = animate ? 'fade-in' : 'no-enter-animation';
     const downloadsDisabled = indicatorLoadStatus !== 'loaded' || downloadActive;
+    const indicatorCount = indicatorLoadStatus === 'loading'
+        ? (program.numeroIndicadores ?? indicators.length)
+        : indicators.length;
 
     return `
         ${pickerMarkup}
@@ -24,7 +27,7 @@ export function renderReportsView({
                     <h3 id="report-program-title">${escapeHtml(program.nombre)}</h3>
                     <p>${escapeHtml(program.ejeGeneral)}</p>
                 </div>
-                <span class="report-program-count">${indicators.length} ${indicators.length === 1 ? 'indicador' : 'indicadores'}</span>
+                <span class="report-program-count">${indicatorCount} ${indicatorCount === 1 ? 'indicador' : 'indicadores'}</span>
             </div>
             <div class="report-package-grid">
                 <article class="report-package-card">

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+    loadProgramsCatalog,
     loadProgramsWithIndicators,
     mergeCatalogWithPrograms,
     normalizeIndicatorsData,
@@ -24,6 +25,9 @@ test('normaliza el catálogo de programas de producción', () => {
 
     assert.equal(programs.length, 4);
     assert.deepEqual(program, {
+        id: 38,
+        tipo: 'sectoriales',
+        key: 'sectoriales:38',
         numero: 38,
         nombre: 'Para la Igualdad entre Mujeres y Hombres',
         ejeRector: 'Ejes Transversales',
@@ -31,6 +35,25 @@ test('normaliza el catálogo de programas de producción', () => {
         numeroIndicadores: 4,
         indicadores: []
     });
+});
+
+test('acepta programas directos sin ejes y conserva una identidad compuesta', () => {
+    const [program] = normalizeProgramsData({
+        data: [{
+            id: 'norte',
+            numero: 1,
+            nombre: 'Programa Regional Norte',
+            eje_general: null,
+            eje_rector: null,
+            numero_indicadores: 2
+        }]
+    }, 'regionales');
+
+    assert.equal(program.id, 'norte');
+    assert.equal(program.tipo, 'regionales');
+    assert.equal(program.key, 'regionales:norte');
+    assert.equal(program.ejeRector, null);
+    assert.equal(program.ejeGeneral, null);
 });
 
 test('normaliza la ubicación del programa 24 y el nombre corto del Eje Rector', () => {
@@ -130,6 +153,33 @@ test('rechaza años fuera de rango antes de construir las gráficas', () => {
     payload.data[0].resultados[0].anio = '1800';
 
     assert.throws(() => normalizeIndicatorsData(payload, 38), /año válido/i);
+});
+
+test('la pantalla principal consulta únicamente el catálogo de programas', async t => {
+    const requests = [];
+    const payload = {
+        data: programCatalog.map(program => ({
+            numero: program.numero,
+            nombre: program.nombre,
+            eje_general: program.ejeGeneral,
+            eje_rector: program.ejeRector,
+            numero_indicadores: program.numero === 38 ? 4 : 0
+        }))
+    };
+    const originalFetch = globalThis.fetch;
+    t.after(() => {
+        globalThis.fetch = originalFetch;
+    });
+    globalThis.fetch = async url => {
+        requests.push(String(url));
+        return Response.json(payload);
+    };
+
+    const programs = await loadProgramsCatalog({ baseUrl: 'https://api.example.test/' });
+
+    assert.equal(programs.length, 40);
+    assert.equal(programs.find(program => program.numero === 38).numeroIndicadores, 4);
+    assert.deepEqual(requests, ['https://api.example.test/api/consulta/programas']);
 });
 
 test('consulta los indicadores por programa y omite programas vacíos', async t => {
