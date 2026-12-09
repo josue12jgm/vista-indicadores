@@ -1,12 +1,21 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-type="software" data-radius="soft" data-buttons="solid">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SIRA · Seguimiento de Indicadores · Nayarit</title>
     <meta name="description"
         content="Seguimiento de Indicadores de Programas Derivados del Plan Estatal de Desarrollo 2021 - 2027.">
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <meta name="theme-color" content="#123D55">
+    <meta property="og:title" content="SIRA · Seguimiento de Indicadores de Nayarit">
+    <meta property="og:description"
+        content="Consulta programas, metas, resultados e históricos del Plan Estatal de Desarrollo 2021-2027.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="/assets/images/share-sira.png">
+    <meta name="twitter:card" content="summary_large_image">
     <script>
         (() => {
             const key = 'sira:color-theme:v1';
@@ -30,15 +39,25 @@
     <link rel="stylesheet" href="/css/sidebar.css">
     <link rel="stylesheet" href="/css/components/reports.css">
     <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/redesign.css">
 </head>
 
 <body class="sidebar-hidden">
+    <!--
+        THESIS: SIRA is a public results observatory, not a generic government dashboard.
+        OWN-WORLD: IPLANAY navy, blue and orange; Montserrat; broad flat fields and precise data rails.
+        STORY: understand the Plan, choose a program route, inspect evidence, then download its source material.
+        FIRST VIEWPORT: a plain-language proposition and action at left; a truthful SIRA program interface collage at right.
+        FORM: Taste software collage deal; client palette and type override the generated pairing.
+        FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+    -->
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <div class="app-header-shell">
         <header class="app-header">
             <div class="header-content">
                 <div class="header-brand">
                     <span class="brand-acronym">SIRA</span>
-                    <h1>Seguimiento de Indicadores de Programas Derivados del Plan Estatal de Desarrollo 2021 - 2027</h1>
+                    <p class="header-title">Seguimiento de Indicadores de Programas Derivados del Plan Estatal de Desarrollo 2021 - 2027</p>
                 </div>
                 <button type="button" class="theme-toggle" id="color-theme-toggle" data-action="toggle-color-theme"
                     aria-pressed="false" title="Activar modo oscuro">
@@ -104,7 +123,7 @@
         </div>
     </main>
 
-    <footer class="app-footer">
+    <footer class="app-footer closing">
         <div class="identity-rule" aria-hidden="true">
             <span class="identity-orange"></span>
             <span class="identity-blue"></span>

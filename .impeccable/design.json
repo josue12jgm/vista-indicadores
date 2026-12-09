@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "northStar": "Observatorio público de resultados",
+  "motion": {
+    "easeOut": "cubic-bezier(.23, 1, .32, 1)",
+    "easeInOut": "cubic-bezier(.77, 0, .175, 1)",
+    "fast": "140ms",
+    "ui": "200ms",
+    "enter": "420ms"
+  },
+  "breakpoints": {
+    "wide": "1100px",
+    "tablet": "820px",
+    "mobile": "560px"
+  },
+  "rules": [
+    "Use real SIRA interface and public data as the visual material.",
+    "Keep operational views naturally sized; only the landing uses screen-scale composition.",
+    "Reserve orange for direction and chart emphasis.",
+    "Reduced motion keeps content visible and removes decorative movement only."
+  ]
+}

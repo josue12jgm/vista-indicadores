@@ -4,7 +4,7 @@ export function renderMethodologyView(animate = true) {
     return `
         <section class="methodology-page ${animationClass}" aria-labelledby="methodology-heading">
             <header class="methodology-hero">
-                <h2 id="methodology-heading" tabindex="-1">Metodología de cálculo</h2>
+                <h1 id="methodology-heading" tabindex="-1">Metodología de cálculo</h1>
                 <p>Consulta cómo se obtienen el cumplimiento anual y el avance hacia la Meta 2027.</p>
             </header>
 
@@ -16,7 +16,7 @@ export function renderMethodologyView(animate = true) {
             <section class="methodology-section" aria-labelledby="methodology-variables">
                 <div class="methodology-section-heading">
                     <span>Variables</span>
-                    <h3 id="methodology-variables">Datos utilizados en las fórmulas</h3>
+                    <h2 id="methodology-variables">Datos utilizados en las fórmulas</h2>
                 </div>
                 <dl class="methodology-variables">
                     <div><dt>R</dt><dd>Resultado anual observado</dd></div>
@@ -29,7 +29,7 @@ export function renderMethodologyView(animate = true) {
             <section class="methodology-section" aria-labelledby="annual-progress-heading">
                 <div class="methodology-section-heading">
                     <span>Cálculo 1</span>
-                    <h3 id="annual-progress-heading">Cumplimiento anual</h3>
+                    <h2 id="annual-progress-heading">Cumplimiento anual</h2>
                     <p>Compara el resultado observado con la meta programada del ejercicio.</p>
                 </div>
                 <div class="methodology-formula-grid">
@@ -60,7 +60,7 @@ export function renderMethodologyView(animate = true) {
             <section class="methodology-section" aria-labelledby="target-progress-heading">
                 <div class="methodology-section-heading">
                     <span>Cálculo 2</span>
-                    <h3 id="target-progress-heading">Avance hacia Meta 2027</h3>
+                    <h2 id="target-progress-heading">Avance hacia Meta 2027</h2>
                     <p>Mide el recorrido del resultado anual desde la línea base hasta la meta sexenal.</p>
                 </div>
                 <div class="methodology-formula-grid">
@@ -92,7 +92,7 @@ export function renderMethodologyView(animate = true) {
             <section class="methodology-section methodology-rules" aria-labelledby="methodology-rules-heading">
                 <div class="methodology-section-heading">
                     <span>Reglas generales</span>
-                    <h3 id="methodology-rules-heading">Tratamiento y presentación</h3>
+                    <h2 id="methodology-rules-heading">Tratamiento y presentación</h2>
                 </div>
                 <ul>
                     <li>Se utiliza el último periodo que tenga un resultado reportado.</li>
@@ -108,7 +108,7 @@ export function renderMethodologyView(animate = true) {
             <section class="methodology-section" aria-labelledby="methodology-status-heading">
                 <div class="methodology-section-heading">
                     <span>Clasificación</span>
-                    <h3 id="methodology-status-heading">Semáforo de cumplimiento anual</h3>
+                    <h2 id="methodology-status-heading">Semáforo de cumplimiento anual</h2>
                     <p>El semáforo utiliza únicamente el cumplimiento anual; no considera el avance hacia Meta 2027.</p>
                 </div>
                 <div class="methodology-status-grid">

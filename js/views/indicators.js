@@ -325,10 +325,10 @@ export function renderIndicatorsView({
     return `
         ${pickerMarkup}
         <div class="program-title-box ${animationClass}" style="${themeStyle}">
-            <h3 id="program-title-${escapeHtml(program.numero)}">
+            <h2 id="program-title-${escapeHtml(program.numero)}">
                 <span>${escapeHtml(program.nombre)}</span>
                 <span class="program-title-kind"><span aria-hidden="true">|</span> Programa</span>
-            </h3>
+            </h2>
         </div>
         <section class="program-panel ${animationClass}" style="${themeStyle}" aria-labelledby="program-title-${escapeHtml(program.numero)}">
             <div class="table-wrap">

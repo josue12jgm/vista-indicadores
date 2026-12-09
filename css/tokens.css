@@ -2,6 +2,7 @@
     --sira-blue: #1A87BA;
     --sira-blue-deep: #1E678F;
     --sira-orange: #E66023;
+    --sira-orange-text: #B63B0C;
     --sira-red-orange: #D1361F;
     --sira-graphite: #425464;
     --sira-blue-soft: #D6E6EE;
@@ -71,11 +72,18 @@
     --r-lg: 14px;
     --r-xl: 20px;
     --r-full: 9999px;
-    --ease: cubic-bezier(.4, 0, .2, 1);
-    --transition: all .3s var(--ease);
+    --ease: cubic-bezier(.23, 1, .32, 1);
+    --ease-out: cubic-bezier(.23, 1, .32, 1);
+    --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+    --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+    --duration-fast: 140ms;
+    --duration-ui: 200ms;
+    --duration-enter: 420ms;
+    --content-max: 1360px;
 }
 
 :root[data-theme="dark"] {
+    --sira-orange-text: #FF7A3D;
     --bg-body: #07131C;
     --bg-surface: #0D202B;
     --bg-subtle: #132A36;

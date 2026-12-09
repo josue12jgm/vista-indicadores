@@ -87,8 +87,8 @@ test('Inicio usa la raíz y limpia cualquier selección previa', () => {
     assert.equal(new URL(routeUrl('https://example.test/sectoriales/38', routeSnapshot(state))).pathname, '/');
 });
 
-test('genera URLs cortas y conserva parámetros externos', () => {
-    const programUrl = new URL(routeUrl('https://example.test/?origen=campana', {
+test('genera URLs cortas, conserva parámetros externos y limpia hashes anteriores', () => {
+    const programUrl = new URL(routeUrl('https://example.test/?origen=campana#consulta-indicadores', {
         activeSection: 'indicadores',
         selectedProgramType: 'sectoriales',
         selectedProgramId: 38
@@ -102,6 +102,7 @@ test('genera URLs cortas y conserva parámetros externos', () => {
 
     assert.equal(programUrl.pathname, '/sectoriales/38');
     assert.equal(programUrl.searchParams.get('origen'), 'campana');
+    assert.equal(programUrl.hash, '');
     assert.equal(indicatorUrl.pathname, '/sectoriales/38/4');
 });
 

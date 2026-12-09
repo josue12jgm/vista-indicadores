@@ -1487,7 +1487,7 @@
     font-size: 1.7rem
 }
 
-.selection-empty h3 {
+.selection-empty h2 {
     color: var(--heading-color);
     font-size: 1rem
 }
@@ -2974,13 +2974,14 @@ tbody td {
 }
 
 @media(prefers-reduced-motion:reduce) {
-
-    *,
-    *::before,
-    *::after {
-        animation-duration: .01ms !important;
-        transition-duration: .01ms !important;
+    html,
+    * {
         scroll-behavior: auto !important
+    }
+
+    .fade-in,
+    .ficha-content {
+        animation: none !important
     }
 
 }

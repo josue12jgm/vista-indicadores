@@ -282,7 +282,7 @@ export function renderProgramPicker(
         <section class="program-picker ${animationClass}" aria-labelledby="${section}-heading">
             <div class="program-picker-copy">
                 ${isDownloads ? '' : '<span class="section-kicker">Seguimiento por programa</span>'}
-                <h2 id="${section}-heading" tabindex="-1">${isDownloads ? 'Descargas' : 'Indicadores'}</h2>
+                <h1 id="${section}-heading" tabindex="-1">${isDownloads ? 'Descargas' : 'Indicadores'}</h1>
                 <p>${isDownloads
             ? 'Selecciona un programa y descarga sus archivos en paquetes organizados.'
             : 'Selecciona un programa para consultar sus indicadores y fichas técnicas.'}</p>
@@ -309,7 +309,7 @@ export function renderProgramSelection(programs, section, animate = true) {
         ${renderProgramPicker(programs, section, null, animationClass)}
         <div class="selection-empty ${animationClass}">
             <span class="material-symbols-outlined" aria-hidden="true">${isDownloads ? 'folder_zip' : 'monitoring'}</span>
-            <h3>Selecciona un programa</h3>
+            <h2>Selecciona un programa</h2>
             <p>${isDownloads
             ? 'Elige un programa para preparar sus fichas técnicas y archivos históricos.'
             : 'Elige un programa para consultar su tabla de indicadores.'}</p>
@@ -337,6 +337,7 @@ export function renderHomeView({
     const animationClass = animate ? 'fade-in' : '';
 
     return `
+        <h1 class="sr-only">Programas sectoriales</h1>
         <div class="drill-grid cols-large ${animationClass}" id="rector-selector" aria-label="Selecciona un eje rector">
             ${[...groups].map(([name, groupPrograms], index) => {
         const theme = getEjeTheme(themeByRector, name);
@@ -389,7 +390,7 @@ export function renderDirectProgramsView({ programs, programType, loadStatus, an
     if (!programs.length) {
         return `
             <section class="program-type-empty ${animationClass}" aria-labelledby="program-type-empty-heading">
-                <h2 id="program-type-empty-heading">${escapeHtml(label[0].toUpperCase() + label.slice(1))}</h2>
+                <h1 id="program-type-empty-heading">${escapeHtml(label[0].toUpperCase() + label.slice(1))}</h1>
                 <p>La fuente de datos aún no publica ${escapeHtml(label)}. Esta sección quedará disponible cuando se incorpore su catálogo.</p>
             </section>`;
     }
@@ -397,7 +398,7 @@ export function renderDirectProgramsView({ programs, programType, loadStatus, an
     return `
         <section class="direct-program-directory ${animationClass}" aria-labelledby="direct-program-heading">
             <div class="direct-program-heading">
-                <h2 id="direct-program-heading">${escapeHtml(label[0].toUpperCase() + label.slice(1))}</h2>
+                <h1 id="direct-program-heading">${escapeHtml(label[0].toUpperCase() + label.slice(1))}</h1>
                 <p>Selecciona un programa para consultar sus indicadores.</p>
             </div>
             <div class="program-grid">

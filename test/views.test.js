@@ -58,7 +58,7 @@ test('la portada presenta los cuatro accesos y el propósito institucional', () 
     assert.match(html, /Seguimiento y evaluación del desarrollo estatal/);
     assert.match(html, /Nayarit · 2021–2027/);
     assert.match(html, /Consulta de indicadores/);
-    assert.equal((html.match(/data-action="select-program-type"/g) || []).length, 4);
+    assert.equal((html.match(/data-action="select-program-type"/g) || []).length, 5);
     assert.match(html, /href="\/sectoriales"/);
     assert.match(html, /href="\/regionales"/);
     assert.match(html, /href="\/especiales"/);
@@ -312,7 +312,7 @@ test('las vistas de navegación reciben datos y devuelven marcado autocontenido'
     assert.doesNotMatch(home, /card-performance|card-progress|>Avance</);
     assert.match(selection, /data-action="select-program-picker"/);
     assert.match(selection, /20\. Programa de prueba/);
-    assert.match(downloads, /id="descargas-heading" tabindex="-1">Descargas<\/h2>/);
+    assert.match(downloads, /id="descargas-heading" tabindex="-1">Descargas<\/h1>/);
     assert.match(downloads, /data-section="descargas"/);
     assert.doesNotMatch(downloads, /Centro de descargas/);
 });

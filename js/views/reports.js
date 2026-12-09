@@ -24,7 +24,7 @@ export function renderReportsView({
             <div class="report-program-header">
                 <div>
                     <span>Programa ${escapeHtml(program.numero)}</span>
-                    <h3 id="report-program-title">${escapeHtml(program.nombre)}</h3>
+                    <h2 id="report-program-title">${escapeHtml(program.nombre)}</h2>
                     <p>${escapeHtml(program.ejeGeneral)}</p>
                 </div>
                 <span class="report-program-count">${indicatorCount} ${indicatorCount === 1 ? 'indicador' : 'indicadores'}</span>

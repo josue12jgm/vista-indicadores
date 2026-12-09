@@ -9,6 +9,7 @@ import { createReportController } from './controllers/reportController.js';
 import { clearProgramsCache, readProgramsCache, writeProgramsCache } from './services/programCache.js';
 import { escapeHtml, formatValue } from './utils/format.js';
 import { createColorThemeController } from './utils/colorTheme.js';
+import { activateMotionMoments } from './utils/motion.js';
 import { createThemeByRector, getEjeTheme as getTheme, getShortRectorLabel as getShortThemeLabel, themeStyle as getThemeStyle } from './utils/theme.js';
 import {
     activateSection,
@@ -342,6 +343,14 @@ function renderPrimaryNavigation() {
         if (isActive) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
     });
+
+    window.requestAnimationFrame(() => {
+        ui.primaryNav.querySelector('[aria-current="page"]')?.scrollIntoView({
+            behavior: 'auto',
+            block: 'nearest',
+            inline: 'nearest'
+        });
+    });
 }
 
 function renderProgramSidebar() {
@@ -630,6 +639,8 @@ function renderMainContent(animate = true) {
     ) {
         ui.mainContent.insertAdjacentHTML('afterbegin', renderIndicatorLoadNotice());
     }
+
+    activateMotionMoments(ui.mainContent);
 }
 
 function renderIndicatorLoadNotice() {

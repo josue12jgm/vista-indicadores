@@ -265,6 +265,7 @@ export function routeUrl(currentHref, route) {
     const indicatorId = route.expandedIndicatorId;
 
     ROUTE_PARAMS.forEach(name => url.searchParams.delete(name));
+    url.hash = '';
 
     if (section === 'portada') {
         url.pathname = '/';
