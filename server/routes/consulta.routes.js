@@ -6,6 +6,9 @@ const DEFAULT_TIMEOUT_MS = 10000;
 const MAX_CACHE_ENTRIES = 64;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const MAX_FICHA_BYTES = 20 * 1024 * 1024;
+const DEFAULT_MAX_CONCURRENT_REQUESTS = 16;
+const DEFAULT_RATE_LIMIT_MAX = 120;
+const DEFAULT_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
 class ProxyRequestError extends Error {
     constructor(status, message) {
@@ -41,7 +44,11 @@ function createCachedFetcher({ fetchImpl, cacheTtlMs, timeoutMs, now }) {
     const cache = new Map();
     const inFlight = new Map();
 
-    return async function fetchResource(url, { cacheable = true, maxBytes = MAX_JSON_BYTES } = {}) {
+    return async function fetchResource(url, {
+        cacheable = true,
+        maxBytes = MAX_JSON_BYTES,
+        allowedContentTypes = []
+    } = {}) {
         const requestUrl = new URL(url);
         requestUrl.hash = '';
         const key = requestUrl.href;
@@ -69,9 +76,13 @@ function createCachedFetcher({ fetchImpl, cacheTtlMs, timeoutMs, now }) {
                 if (upstream.status >= 300 && upstream.status < 400) {
                     throw new ProxyRequestError(502, 'El servicio SIRA devolvió una redirección no permitida');
                 }
+                const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
+                if (upstream.ok && allowedContentTypes.length && !allowedContentTypes.some(type => contentType.toLowerCase().includes(type))) {
+                    throw new ProxyRequestError(502, 'El servicio SIRA devolvió un formato inesperado');
+                }
                 const response = {
                     status: upstream.status,
-                    contentType: upstream.headers.get('content-type') || 'application/octet-stream',
+                    contentType,
                     contentDisposition: upstream.headers.get('content-disposition'),
                     body: await readBody(upstream, maxBytes)
                 };
@@ -122,11 +133,50 @@ export function createConsultaRouter({
     fetchImpl = globalThis.fetch,
     cacheTtlMs = DEFAULT_CACHE_TTL_MS,
     timeoutMs = DEFAULT_TIMEOUT_MS,
-    now = Date.now
+    now = Date.now,
+    maxConcurrentRequests = DEFAULT_MAX_CONCURRENT_REQUESTS,
+    rateLimitMax = DEFAULT_RATE_LIMIT_MAX,
+    rateLimitWindowMs = DEFAULT_RATE_LIMIT_WINDOW_MS
 } = {}) {
     const router = Router();
     const upstreamBase = new URL(upstreamBaseUrl);
+    if (!upstreamBase.pathname.endsWith('/')) upstreamBase.pathname += '/';
     const fetchResource = createCachedFetcher({ fetchImpl, cacheTtlMs, timeoutMs, now });
+    const clients = new Map();
+    let activeRequests = 0;
+
+    router.use((req, res, next) => {
+        const currentTime = now();
+        const clientKey = req.ip || req.socket.remoteAddress || 'unknown';
+        const current = clients.get(clientKey);
+        const client = !current || currentTime - current.startedAt >= rateLimitWindowMs
+            ? { startedAt: currentTime, count: 0 }
+            : current;
+        client.count += 1;
+        clients.set(clientKey, client);
+        if (clients.size > 1000) clients.delete(clients.keys().next().value);
+
+        if (client.count > rateLimitMax) {
+            res.set('Retry-After', String(Math.ceil(rateLimitWindowMs / 1000)));
+            res.status(429).json({ error: 'Se alcanzó el límite temporal de consultas' });
+            return;
+        }
+        if (activeRequests >= maxConcurrentRequests) {
+            res.status(503).json({ error: 'El servicio tiene demasiadas consultas simultáneas' });
+            return;
+        }
+
+        activeRequests += 1;
+        let released = false;
+        const release = () => {
+            if (released) return;
+            released = true;
+            activeRequests -= 1;
+        };
+        res.once('finish', release);
+        res.once('close', release);
+        next();
+    });
 
     router.get('/programas', async (req, res) => {
         const filter = req.query.con_indicadores;
@@ -135,11 +185,13 @@ export function createConsultaRouter({
             return;
         }
 
-        const url = new URL('/api/consulta/programas', upstreamBase);
+        const url = new URL('api/consulta/programas', upstreamBase);
         if (filter === '1') url.searchParams.set('con_indicadores', '1');
 
         try {
-            sendUpstreamResponse(res, await fetchResource(url));
+            sendUpstreamResponse(res, await fetchResource(url, {
+                allowedContentTypes: ['application/json']
+            }));
         } catch (error) {
             sendProxyError(res, error);
         }
@@ -152,9 +204,11 @@ export function createConsultaRouter({
             return;
         }
 
-        const url = new URL(`/api/consulta/programa/${number}/indicadores`, upstreamBase);
+        const url = new URL(`api/consulta/programa/${number}/indicadores`, upstreamBase);
         try {
-            sendUpstreamResponse(res, await fetchResource(url));
+            sendUpstreamResponse(res, await fetchResource(url, {
+                allowedContentTypes: ['application/json']
+            }));
         } catch (error) {
             sendProxyError(res, error);
         }
@@ -182,7 +236,12 @@ export function createConsultaRouter({
         try {
             sendUpstreamResponse(res, await fetchResource(url, {
                 cacheable: false,
-                maxBytes: MAX_FICHA_BYTES
+                maxBytes: MAX_FICHA_BYTES,
+                allowedContentTypes: [
+                    'application/pdf',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'application/octet-stream'
+                ]
             }));
         } catch (error) {
             sendProxyError(res, error);

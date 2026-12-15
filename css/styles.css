@@ -262,6 +262,7 @@
 }
 
 .home-period {
+    display: block;
     margin-bottom: 14px;
     color: var(--accent-text);
     font-size: .7rem;
@@ -1645,8 +1646,7 @@
     min-width: 0;
     padding: 16px;
     background: color-mix(in srgb, var(--formula-color) 10%, var(--mix-base));
-    border: 1px solid color-mix(in srgb, var(--formula-color) 24%, var(--border));
-    border-top: 3px solid var(--formula-color);
+    border: 1px solid color-mix(in srgb, var(--formula-color) 35%, var(--border));
     border-radius: var(--r-md)
 }
 
@@ -2241,6 +2241,49 @@ tbody td {
 
 .ficha-download-alert[hidden] {
     display: none
+}
+
+.ficha-download-alert.is-error {
+    grid-column: 1 / -1;
+    color: var(--error-text);
+    background: var(--error-bg);
+    border-color: var(--error-border);
+    flex-wrap: wrap;
+}
+
+.indicator-row-toggle {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+}
+
+.indicator-row-toggle:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+    border-radius: var(--r-sm);
+}
+
+.indicator-table-empty .action-button {
+    margin-left: 16px;
+}
+
+.indicator-table-empty small {
+    display: block;
+    margin-top: 6px;
+    color: var(--text-muted);
+}
+
+.report-date {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: .68rem;
 }
 
 .ficha-download-alert-close {

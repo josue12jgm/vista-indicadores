@@ -119,7 +119,14 @@
         <button type="button" class="sidebar-backdrop" id="sidebar-backdrop" data-action="close-sidebar"
             aria-label="Cerrar navegación de programas" hidden></button>
         <div class="workspace-content">
-            <div id="main-content" class="main-content-area" aria-live="polite"></div>
+            <div id="main-content" class="main-content-area">
+                <noscript>
+                    <section class="program-type-empty" aria-labelledby="javascript-required-heading">
+                        <h1 id="javascript-required-heading">JavaScript es necesario</h1>
+                        <p>SIRA necesita JavaScript para consultar y presentar los datos oficiales. Actívalo y vuelve a cargar esta página.</p>
+                    </section>
+                </noscript>
+            </div>
         </div>
     </main>
 

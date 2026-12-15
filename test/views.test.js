@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    annualSelection,
     renderAnnualChart,
     renderAnnualKpis,
     renderHistoricChart,
@@ -66,6 +67,7 @@ test('la portada presenta los cuatro accesos y el propósito institucional', () 
     assert.match(html, /Evolución histórica/);
     assert.match(html, /Avance de metas/);
     assert.match(html, /Descarga de información/);
+    assert.doesNotMatch(html, /Próximamente|upcoming-label/);
 });
 
 test('los tipos sin fuente de datos muestran un estado vacío específico', () => {
@@ -77,7 +79,8 @@ test('los tipos sin fuente de datos muestran un estado vacío específico', () =
     });
 
     assert.match(html, /Programas regionales/);
-    assert.match(html, /fuente de datos aún no publica programas regionales/);
+    assert.match(html, /fuente oficial aún no publica programas regionales/);
+    assert.match(html, /Próximamente/);
     assert.doesNotMatch(html, /material-symbols|data-action="select-program"/);
 });
 
@@ -146,6 +149,21 @@ test('la comparación anual incluye el nombre del indicador en su título', () =
     assert.doesNotMatch(html, /annual-chart-direction/);
 });
 
+test('la comparación anual usa el último resultado previo disponible', () => {
+    const indicator = {
+        ...program.indicadores[0],
+        lineaBase: 5,
+        historico: [
+            { anio: 2021, resultado: 5, tipo: 'base' },
+            { anio: 2022, programado: 8, resultado: 7 },
+            { anio: 2023, programado: 10, resultado: null },
+            { anio: 2024, programado: 12, resultado: 11 }
+        ]
+    };
+
+    assert.equal(annualSelection(indicator, 2024).previous, 7);
+});
+
 test('separa la línea base del resultado anual en tabla y KPI', () => {
     const baselineIndicator = {
         ...program.indicadores[0],
@@ -177,11 +195,13 @@ test('separa la línea base del resultado anual en tabla y KPI', () => {
     });
     const kpis = renderAnnualKpis(baselineIndicator);
 
-    assert.match(html, /period-chip">2021<\/span>\s*<strong[^>]*>68\.39<span class="ind-sigla"[^>]*>%<\/span>/);
+    assert.match(html, /period-chip">—<\/span>\s*<strong[^>]*>—<\/strong>/);
     assert.match(kpis, /<span>Periodo<\/span>\s*<strong>—<\/strong>/);
     assert.match(kpis, /<span>Resultado observado<\/span>\s*<strong[^>]*>—<\/strong>/);
     assert.match(kpis, /<span>Cumplimiento anual<\/span>\s*<strong[^>]*>—<\/strong>/);
     assert.match(kpis, /<span>Estado<\/span>\s*<strong[^>]*>Sin dato<\/strong>/);
+    assert.doesNotMatch(html, /role="button"/);
+    assert.match(html, /class="indicator-row-toggle"/);
 });
 
 test('la interfaz separa miles sin aplicar agrupación a los años', () => {
@@ -236,6 +256,23 @@ test('la ficha muestra una dependencia no especificada cuando la API entrega nul
     assert.match(html, /No especificada/);
 });
 
+test('el error de indicadores conserva el motivo y ofrece reintento', () => {
+    const html = renderIndicatorsView({
+        program: { ...program, indicadores: [] },
+        pickerMarkup: '',
+        themeStyle: '',
+        loadStatus: 'error',
+        errorMessage: 'Servicio <temporalmente> no disponible',
+        expandedIndicatorId: null,
+        chartModes: {},
+        annualYears: {},
+        animate: false
+    });
+
+    assert.match(html, /Servicio &lt;temporalmente&gt; no disponible/);
+    assert.match(html, /data-action="retry-indicators">Reintentar/);
+});
+
 test('la vista de descargas representa ambos paquetes de forma independiente', () => {
     const html = renderReportsView({
         program,
@@ -267,6 +304,28 @@ test('la vista de descargas deshabilita ambos botones mientras prepara una desca
     });
 
     assert.equal((html.match(/btn-report-download"[^>]*disabled/g) || []).length, 2);
+});
+
+test('la vista de descargas diferencia carga y error de una ausencia real', () => {
+    const loading = renderReportsView({
+        program,
+        pickerMarkup: '',
+        themeStyle: '',
+        indicatorLoadStatus: 'loading',
+        downloadActive: false,
+        animate: false
+    });
+    const error = renderReportsView({
+        program,
+        pickerMarkup: '',
+        themeStyle: '',
+        indicatorLoadStatus: 'error',
+        downloadActive: false,
+        animate: false
+    });
+
+    assert.match(loading, /Consultando archivos disponibles/);
+    assert.match(error, /No fue posible consultar los archivos/);
 });
 
 test('la vista metodológica documenta ambos avances y diferencia sus direcciones', () => {

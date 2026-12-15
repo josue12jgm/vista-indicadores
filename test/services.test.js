@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import { createIndicatorController } from '../js/controllers/indicatorController.js';
-import { fetchOfficialFicha, fichaFileName, generatedFichaBlob } from '../js/services/fichaService.js';
+import {
+    fetchOfficialFicha,
+    fichaFileName,
+    generatedFichaBlob,
+    generatedFichaFileName
+} from '../js/services/fichaService.js';
 import { createReportPackage } from '../js/services/reportPackageService.js';
 
 const indicator = {
@@ -29,9 +34,11 @@ const program = {
 
 test('el servicio de fichas genera nombres y documentos autocontenidos', async () => {
     assert.equal(fichaFileName(indicator.nombre, 'html'), 'ficha-tecnica-indice-de-prueba.html');
+    assert.equal(generatedFichaFileName(indicator.nombre), 'resumen-no-oficial-indice-de-prueba.html');
 
     const content = await generatedFichaBlob(program, indicator).text();
-    assert.match(content, /Ficha técnica del indicador/);
+    assert.match(content, /Resumen del indicador/);
+    assert.match(content, /No sustituye la ficha técnica oficial/);
     assert.match(content, /Programa de prueba/);
     assert.match(content, /Índice \/ de prueba/);
 
@@ -71,7 +78,9 @@ test('descarga fichas PDF y XLSX conservando su extensión', async t => {
     globalThis.fetch = async url => {
         requests.push(String(url));
         const isPdf = decodeURIComponent(String(url)).endsWith('.pdf');
-        return new Response(isPdf ? '%PDF-1.7' : 'xlsx', {
+        return new Response(isPdf
+            ? new TextEncoder().encode('%PDF-1.7')
+            : new Uint8Array([0x50, 0x4B, 0x03, 0x04, 0x00]), {
             headers: {
                 'content-type': isPdf ? 'application/pdf' : 'application/octet-stream'
             }
@@ -90,9 +99,27 @@ test('descarga fichas PDF y XLSX conservando su extensión', async t => {
     assert.equal(pdf.extension, 'pdf');
     assert.equal(pdf.blob.type, 'application/pdf');
     assert.equal(xlsx.extension, 'xlsx');
-    assert.equal(await xlsx.blob.text(), 'xlsx');
+    assert.deepEqual(
+        [...new Uint8Array(await xlsx.blob.arrayBuffer()).slice(0, 4)],
+        [0x50, 0x4B, 0x03, 0x04]
+    );
     assert.match(requests[0], /^https:\/\/api\.example\.test\/api\/consulta\/ficha\?url=/);
     assert.match(requests[1], /^\/api\/consulta\/ficha\?url=/);
+});
+
+test('rechaza fichas cuyo contenido no coincide con la extensión', async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => {
+        globalThis.fetch = originalFetch;
+    });
+    globalThis.fetch = async () => new Response('<html>Error</html>', {
+        headers: { 'content-type': 'application/octet-stream' }
+    });
+
+    await assert.rejects(
+        fetchOfficialFicha({ fichaUrl: '/storage/fichas_indicadores/ficha.pdf' }, ''),
+        /no coincide con su formato/i
+    );
 });
 
 test('el paquete de fichas conserva el formato del archivo oficial', async () => {
@@ -214,4 +241,57 @@ test('la descarga individual informa y permite cerrar una ficha ausente', async 
     controller.closeMissingFichaAlert('ind-1');
     assert.equal(alert.hidden, true);
     assert.equal(downloadFocused, true);
+});
+
+test('una ficha oficial fallida ofrece un resumen no oficial sin descargarlo automáticamente', async t => {
+    const originalDocument = globalThis.document;
+    const originalFetch = globalThis.fetch;
+    const originalError = console.error;
+    t.after(() => {
+        if (originalDocument === undefined) delete globalThis.document;
+        else globalThis.document = originalDocument;
+        globalThis.fetch = originalFetch;
+        console.error = originalError;
+    });
+
+    let fallbackFocused = false;
+    const label = { textContent: '' };
+    const button = {
+        disabled: false,
+        setAttribute() {},
+        removeAttribute() {},
+        querySelector: () => label
+    };
+    const detail = { querySelector: selector => selector === '[data-action="download-ficha"]' ? button : null };
+    const errorAlert = {
+        hidden: true,
+        querySelector: () => ({ focus: () => { fallbackFocused = true; } })
+    };
+    globalThis.document = {
+        getElementById: id => {
+            if (id === 'ficha-ind-1') return detail;
+            if (id === 'ficha-error-alert-ind-1') return errorAlert;
+            return null;
+        }
+    };
+    globalThis.fetch = async () => new Response('', { status: 503 });
+    console.error = () => {};
+
+    const controller = createIndicatorController({
+        getSelectedProgram: () => ({
+            ...program,
+            indicadores: [{
+                ...indicator,
+                fichaTecnica: true,
+                fichaUrl: '/storage/fichas_indicadores/ficha.pdf'
+            }]
+        }),
+        apiBaseUrl: ''
+    });
+
+    await controller.downloadFicha('ind-1');
+
+    assert.equal(errorAlert.hidden, false);
+    assert.equal(fallbackFocused, true);
+    assert.equal(label.textContent, 'Descargar ficha técnica');
 });

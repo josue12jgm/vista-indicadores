@@ -55,6 +55,11 @@ export function calculateExerciseProgress(sense, programmedResult, result) {
 
     if (programmedValue === 0) return resultValue === 0 ? 100 : null;
 
+    if (programmedValue < 0) {
+        const direction = sense === 'Descendente' ? -1 : 1;
+        return (1 + (direction * (resultValue - programmedValue) / Math.abs(programmedValue))) * 100;
+    }
+
     if (sense === 'Descendente') {
         return resultValue === 0 ? 150 : (programmedValue / resultValue) * 100;
     }
@@ -82,7 +87,9 @@ export function latestReportedPoint(history) {
     if (!Array.isArray(history)) return null;
 
     for (let index = history.length - 1; index >= 0; index -= 1) {
-        if (asNumber(history[index]?.resultado) !== null) return history[index];
+        if (history[index]?.tipo !== 'base' && asNumber(history[index]?.resultado) !== null) {
+            return history[index];
+        }
     }
 
     return null;
@@ -91,7 +98,11 @@ export function latestReportedPoint(history) {
 function previousResultFor(history, year) {
     const index = history.findIndex(point => point.anio === year);
     if (index <= 0) return null;
-    return history[index - 1].resultado ?? null;
+    for (let previousIndex = index - 1; previousIndex >= 0; previousIndex -= 1) {
+        const result = asNumber(history[previousIndex]?.resultado);
+        if (result !== null) return result;
+    }
+    return null;
 }
 
 export function applyIndicatorMetrics(indicator) {

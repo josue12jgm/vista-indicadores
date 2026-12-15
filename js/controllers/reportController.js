@@ -26,7 +26,8 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
     }
 
     function lockControls(activeButton) {
-        document.querySelectorAll('[data-action="download-program-package"]').forEach(item => {
+        const controls = [...document.querySelectorAll('[data-action="download-program-package"]')];
+        controls.forEach(item => {
             if (item === activeButton) {
                 item.disabled = true;
                 return;
@@ -38,11 +39,12 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
 
         const programPicker = document.querySelector('.program-select[data-section="descargas"]');
         if (programPicker) programPicker.disabled = true;
-        return programPicker;
+        return { controls, programPicker };
     }
 
-    function unlockControls({ fichaIndicators, csvIndicators, programPicker }) {
-        document.querySelectorAll('[data-action="download-program-package"]').forEach(item => {
+    function unlockControls({ controls, fichaIndicators, csvIndicators, programPicker }) {
+        controls.forEach(item => {
+            if (!item.isConnected) return;
             const hasFiles = item.dataset.type === 'fichas'
                 ? fichaIndicators.length > 0
                 : csvIndicators.length > 0;
@@ -71,7 +73,7 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
         }
 
         active = true;
-        const programPicker = lockControls(button);
+        const locked = lockControls(button);
         button.setAttribute('aria-busy', 'true');
         if (label) label.textContent = 'Preparando archivos...';
 
@@ -106,7 +108,7 @@ export function createReportController({ getSelectedProgram, apiBaseUrl }) {
                     ? 'Descargar paquete de fichas'
                     : 'Descargar paquete CSV';
             }
-            unlockControls({ fichaIndicators, csvIndicators, programPicker });
+            unlockControls({ ...locked, fichaIndicators, csvIndicators });
         }
     }
 

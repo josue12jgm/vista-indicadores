@@ -73,7 +73,7 @@ select {
 .header-title {
     max-width: 760px;
     color: rgba(255, 255, 255, .72);
-    font-size: .72rem;
+    font-size: .875rem;
     font-weight: 550;
     letter-spacing: 0;
     line-height: 1.45;
@@ -109,7 +109,7 @@ select {
 
 .primary-nav-bar {
     min-height: var(--nav-height);
-    padding: 0 var(--page-gutter);
+    padding: 8px var(--page-gutter);
 }
 
 .primary-nav {
@@ -486,9 +486,23 @@ select {
 }
 
 .home-program-index {
-    color: var(--sira-orange-text);
+    color: var(--sira-orange-on-dark);
     font-size: .7rem;
     font-weight: 780;
+}
+
+.home-program-link-copy {
+    display: grid;
+    gap: 5px;
+}
+
+.upcoming-label {
+    width: fit-content;
+    color: var(--accent-text);
+    font-size: .72rem;
+    font-weight: 760;
+    letter-spacing: .04em;
+    text-transform: uppercase;
 }
 
 .home-program-link-copy strong {

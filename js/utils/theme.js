@@ -37,7 +37,8 @@ export function themeStyle(theme) {
             `--theme-bg:${theme.darkAccent}`,
             `--theme-color:${theme.darkAccent}`,
             `--theme-light:${theme.darkSurface}`,
-            `--theme-action-color:${theme.darkAccent}`
+            `--theme-action-color:${theme.darkSurface}`,
+            `--theme-action-text:${theme.darkAccent}`
         ].join(';');
     }
 
@@ -45,6 +46,7 @@ export function themeStyle(theme) {
         `--theme-bg:${theme.bg}`,
         `--theme-color:${theme.color}`,
         `--theme-light:${theme.light}`,
-        `--theme-action-color:${theme.color}`
+        `--theme-action-color:${theme.color}`,
+        '--theme-action-text:#FFFFFF'
     ].join(';');
 }

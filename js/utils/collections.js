@@ -7,17 +7,3 @@ export function groupBy(items, keySelector) {
         return groups;
     }, new Map());
 }
-
-export function getIndicators(programs) {
-    return programs.flatMap(program => program.indicadores || []);
-}
-
-export function calculateAverageProgress(programs) {
-    const values = getIndicators(programs)
-        .map(indicator => Number.parseFloat(indicator.avanceMeta))
-        .filter(Number.isFinite);
-
-    return values.length
-        ? values.reduce((sum, value) => sum + value, 0) / values.length
-        : null;
-}

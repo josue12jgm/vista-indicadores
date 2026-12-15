@@ -178,7 +178,6 @@
 .sidebar-program.active {
     color:var(--theme-color);
     background:var(--theme-light);
-    box-shadow:inset 3px 0 0 var(--theme-color);
     font-weight:800
 }
 

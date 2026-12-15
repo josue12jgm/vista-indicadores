@@ -20,7 +20,7 @@ El frontend utiliza HTML, CSS y JavaScript nativo. Express sirve la aplicación,
 
 ## Requisitos
 
-- Node.js 20 o superior.
+- Node.js 22 o superior.
 - npm.
 - Conexión a internet para consultar la API externa y descargar fichas oficiales.
 
@@ -72,7 +72,7 @@ El navegador consulta el mismo origen donde se sirve la aplicación:
 export const INDICATORS_API_BASE_URL = '';
 ```
 
-Durante la inicialización, `js/app.js` solicita el listado completo y después consulta en paralelo los indicadores de los programas que declaran registros:
+Durante la inicialización, `js/app.js` solicita el catálogo oficial. Los indicadores se consultan de forma diferida cuando una persona abre un programa o su sección de descargas:
 
 ```text
 GET /api/consulta/programas
@@ -95,7 +95,7 @@ Express reenvía esas solicitudes a `https://sira.iplanay.gob.mx`. El upstream p
 - Omite de los selectores los programas cuya consulta no devuelve indicadores.
 - Recalcula los avances y el semáforo antes de entregar los datos a las vistas.
 
-La API es la fuente principal de los 40 programas, sus nombres y agrupaciones. `js/catalog.js` conserva una copia de respaldo para el primer render y para mantener la navegación cuando el servicio no está disponible. El nombre oficial largo `Desarrollo Regional Sostenible para el Bienestar` se presenta como `Desarrollo Regional Sostenible`.
+La API es la fuente principal del catálogo, incluidos identificadores, nombres, altas, bajas y agrupaciones. `js/catalog.js` conserva una copia de respaldo para el primer render y para mantener la navegación cuando el servicio no está disponible. El nombre oficial largo `Desarrollo Regional Sostenible para el Bienestar` se presenta como `Desarrollo Regional Sostenible`.
 
 El flujo de carga es:
 
@@ -116,7 +116,7 @@ Vistas
     -> presentación de resultados
 ```
 
-La caché del navegador conserva durante una hora la última respuesta completa válida. Si no existe caché y la API no está disponible, la estructura de respaldo continúa navegable y la interfaz muestra un aviso indicando que los indicadores no pudieron cargarse.
+La caché del navegador conserva el catálogo durante una hora y registra por separado cuándo se cargaron los indicadores de cada programa. Cargar un detalle no renueva la antigüedad del catálogo ni de otros programas. Si no existe caché y la API no está disponible, la estructura de respaldo continúa navegable y la interfaz muestra un aviso.
 
 ### API local demostrativa
 
@@ -124,15 +124,15 @@ Express también expone endpoints locales construidos con los datos demostrativo
 
 ```text
 GET /api/health
-GET /api/indicadores
-GET /api/indicadores/:id
-GET /api/indicadores/:id/historico
-GET /api/programas
-GET /api/programas/:numero
-GET /api/programas/:numero/indicadores
+GET /api/demo/indicadores
+GET /api/demo/indicadores/:id
+GET /api/demo/indicadores/:id/historico
+GET /api/demo/programas
+GET /api/demo/programas/:numero
+GET /api/demo/programas/:numero/indicadores
 ```
 
-Estas rutas demostrativas se mantienen separadas del proxy `/api/consulta`, que es el origen de datos de la interfaz principal.
+Estas rutas demostrativas se mantienen bajo el namespace explícito `/api/demo`, separado del proxy `/api/consulta`, que es el origen de datos de la interfaz principal.
 
 ## Navegación persistente
 
@@ -338,10 +338,10 @@ La clasificación se realiza con el avance anual calculado antes de presentarlo.
 | `metaAnual` | Cumplimiento anual, comparación anual y fichas. |
 | `baseAnual` | Se conserva en los datos normalizados, pero no se consume directamente en la interfaz. |
 | `avanceProgramado` | Semáforo y fichas descargables. |
-| `avanceMeta` | Columna y barra de avance hacia Meta 2027, promedios de las tarjetas y fichas descargables. |
+| `avanceMeta` | Columna y barra de avance hacia Meta 2027 y resúmenes descargables no oficiales. |
 | `semaforo` | Color y clasificación del cumplimiento anual. |
 
-En las tarjetas de Programas, el valor denominado **Avance** es el promedio de `avanceMeta` de los indicadores que cuentan con un valor calculable. Los indicadores sin dato no participan en ese promedio. Las tarjetas de Ejes Rectores y Ejes Generales muestran únicamente sus conteos.
+Las tarjetas de Programas, Ejes Rectores y Ejes Generales muestran conteos. El avance hacia Meta 2027 se presenta individualmente en la tabla y ficha de cada indicador.
 
 En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utiliza `avanceMeta`. Al abrir el resumen técnico de un indicador y seleccionar un periodo histórico, el cumplimiento anual y el semáforo se recalculan para ese año con su valor programado y su resultado observado.
 
@@ -357,7 +357,7 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 | `js/utils/indicatorMetrics.js` | Calcula avances, valores efectivos y semáforo. |
 | `js/components/annualChart.js` | Configura la comparación anual con barras horizontales de Chart.js. |
 | `js/views/indicators.js` | Presenta la tabla, los KPI y las gráficas de indicadores. |
-| `js/utils/collections.js` | Calcula promedios de avance para las tarjetas. |
+| `js/utils/collections.js` | Agrupa programas e indicadores para las vistas. |
 | `js/services/fichaService.js` | Descarga fichas oficiales o genera una alternativa local. |
 | `js/services/reportPackageService.js` | Genera paquetes con las fichas oficiales descargadas correctamente o los históricos CSV. |
 | `server/app.js` | Configura Express, las rutas REST y los archivos estáticos. |

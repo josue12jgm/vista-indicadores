@@ -6,8 +6,6 @@ import {
     normalizeEjeRector
 } from './catalog.js';
 
-const REQUIRED_PROGRAM_NUMBERS = Array.from({ length: 40 }, (_, index) => index + 1);
-
 function requiredString(value, field) {
     if (typeof value !== 'string' || !value.trim()) {
         throw new TypeError(`El campo ${field} no es válido`);
@@ -213,14 +211,30 @@ export function normalizeIndicatorsData(payload, programNumber) {
     }
 
     const indicatorIds = new Set();
-    return responseList(payload, 'indicadores').map(indicator => {
-        const normalized = normalizeIndicator(indicator, number);
-        if (indicatorIds.has(normalized.id)) {
-            throw new TypeError(`El indicador ${normalized.id} está repetido`);
+    const indicators = [];
+    const issues = [];
+
+    responseList(payload, 'indicadores').forEach((indicator, index) => {
+        try {
+            const normalized = normalizeIndicator(indicator, number);
+            if (indicatorIds.has(normalized.id)) {
+                throw new TypeError(`El indicador ${normalized.id} está repetido`);
+            }
+            indicatorIds.add(normalized.id);
+            indicators.push(normalized);
+        } catch (error) {
+            issues.push({ index, message: error.message || 'Registro inválido' });
         }
-        indicatorIds.add(normalized.id);
-        return normalized;
     });
+
+    if (issues.length && !indicators.length) {
+        throw new TypeError(`No fue posible normalizar los indicadores: ${issues[0].message}`);
+    }
+    Object.defineProperty(indicators, 'normalizationIssues', {
+        value: issues,
+        enumerable: false
+    });
+    return indicators;
 }
 
 export function mergeCatalogWithPrograms(catalog, apiPrograms) {
@@ -228,25 +242,20 @@ export function mergeCatalogWithPrograms(catalog, apiPrograms) {
         throw new TypeError('El catálogo o los programas de la API no son válidos');
     }
 
-    const catalogNumbers = new Set(catalog.map(program => program.numero));
-    const apiProgramsByNumber = new Map();
+    const source = apiPrograms.length ? apiPrograms : catalog;
+    const programKeys = new Set();
 
-    for (const program of apiPrograms) {
-        if (!catalogNumbers.has(program.numero)) {
-            throw new RangeError(`El programa ${program.numero} de la API no existe en el catálogo`);
-        }
-        if (apiProgramsByNumber.has(program.numero)) {
-            throw new TypeError(`El programa ${program.numero} está repetido`);
-        }
-        apiProgramsByNumber.set(program.numero, program);
-    }
+    return source.map(program => {
+        const key = program.key || createProgramKey(program.tipo || DEFAULT_PROGRAM_TYPE, program.id ?? program.numero);
+        if (programKeys.has(key)) throw new TypeError(`El programa ${key} está repetido`);
+        programKeys.add(key);
 
-    return catalog.map(program => {
-        const apiProgram = apiProgramsByNumber.get(program.numero);
         return {
             ...program,
-            numeroIndicadores: apiProgram?.numeroIndicadores ?? 0,
-            indicadores: [...(apiProgram?.indicadores || [])]
+            tipo: program.tipo || DEFAULT_PROGRAM_TYPE,
+            key,
+            numeroIndicadores: program.numeroIndicadores ?? program.indicadores?.length ?? 0,
+            indicadores: [...(program.indicadores || [])]
         };
     });
 }
@@ -303,37 +312,6 @@ export async function loadIndicatorsData({ programNumber, baseUrl = '', timeoutM
 
 export async function loadProgramsCatalog(options = {}) {
     const programs = await loadProgramsData(options);
-    const programNumbers = new Set(programs.map(program => program.numero));
-    const missingPrograms = REQUIRED_PROGRAM_NUMBERS.filter(number => !programNumbers.has(number));
-    if (missingPrograms.length) {
-        throw new Error(`El listado oficial está incompleto; faltan los programas ${missingPrograms.join(', ')}`);
-    }
+    if (!programs.length) throw new Error('El listado oficial no contiene programas');
     return programs;
-}
-
-export async function loadProgramsWithIndicators(options = {}) {
-    const programs = await loadProgramsCatalog(options);
-    const availablePrograms = programs.filter(program => program.numeroIndicadores > 0);
-    const detailResults = await Promise.allSettled(availablePrograms.map(async program => ({
-        ...program,
-        indicadores: await loadIndicatorsData({ ...options, programNumber: program.numero })
-    })));
-    const loadedPrograms = new Map();
-    const failedProgramNumbers = [];
-    detailResults.forEach((result, index) => {
-        const programNumber = availablePrograms[index].numero;
-        if (result.status === 'fulfilled') loadedPrograms.set(programNumber, result.value);
-        else failedProgramNumbers.push(programNumber);
-    });
-
-    return {
-        programs: programs.map(program => {
-            if (loadedPrograms.has(program.numero)) return loadedPrograms.get(program.numero);
-            if (failedProgramNumbers.includes(program.numero)) {
-                return { ...program, indicatorLoadError: true };
-            }
-            return program;
-        }),
-        failedProgramNumbers
-    };
 }

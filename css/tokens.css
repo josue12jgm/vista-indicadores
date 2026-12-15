@@ -3,6 +3,7 @@
     --sira-blue-deep: #1E678F;
     --sira-orange: #E66023;
     --sira-orange-text: #B63B0C;
+    --sira-orange-on-dark: #FF9A6C;
     --sira-red-orange: #D1361F;
     --sira-graphite: #425464;
     --sira-blue-soft: #D6E6EE;
@@ -79,6 +80,7 @@
     --duration-fast: 140ms;
     --duration-ui: 200ms;
     --duration-enter: 420ms;
+    --transition: color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out), border-color var(--duration-ui) var(--ease-out), transform var(--duration-ui) var(--ease-out);
     --content-max: 1360px;
 }
 

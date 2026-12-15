@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     loadProgramsCatalog,
-    loadProgramsWithIndicators,
     mergeCatalogWithPrograms,
     normalizeIndicatorsData,
     normalizeProgramsData
@@ -119,20 +118,19 @@ test('acepta indicadores sin dependencia asignada', () => {
     assert.equal(indicator.dependencia, null);
 });
 
-test('rechaza indicadores sin objetivo específico o usuario responsable', () => {
+test('conserva indicadores válidos e informa registros incompletos', () => {
     const payloadWithoutObjective = structuredClone(indicatorsPayload);
     const payloadWithoutResponsibleUser = structuredClone(indicatorsPayload);
     delete payloadWithoutObjective.data[0].objetivo_especifico;
     delete payloadWithoutResponsibleUser.data[0].usuario_responsable;
 
-    assert.throws(
-        () => normalizeIndicatorsData(payloadWithoutObjective, 38),
-        /objetivo_especifico/i
-    );
-    assert.throws(
-        () => normalizeIndicatorsData(payloadWithoutResponsibleUser, 38),
-        /usuario_responsable/i
-    );
+    const withoutObjective = normalizeIndicatorsData(payloadWithoutObjective, 38);
+    const withoutResponsible = normalizeIndicatorsData(payloadWithoutResponsibleUser, 38);
+
+    assert.equal(withoutObjective.length, indicatorsPayload.data.length - 1);
+    assert.match(withoutObjective.normalizationIssues[0].message, /objetivo_especifico/i);
+    assert.equal(withoutResponsible.length, indicatorsPayload.data.length - 1);
+    assert.match(withoutResponsible.normalizationIssues[0].message, /usuario_responsable/i);
 });
 
 test('rechaza respuestas sin el envoltorio data', () => {
@@ -140,19 +138,23 @@ test('rechaza respuestas sin el envoltorio data', () => {
     assert.throws(() => normalizeIndicatorsData(indicatorsPayload.data, 38), /lista de indicadores/i);
 });
 
-test('rechaza programas e indicadores repetidos', () => {
+test('rechaza programas repetidos y omite indicadores repetidos', () => {
     const duplicatePrograms = { data: [programsPayload.data[0], programsPayload.data[0]] };
     const duplicateIndicators = { data: [indicatorsPayload.data[0], indicatorsPayload.data[0]] };
 
     assert.throws(() => normalizeProgramsData(duplicatePrograms), /repetido/i);
-    assert.throws(() => normalizeIndicatorsData(duplicateIndicators, 38), /repetido/i);
+    const indicators = normalizeIndicatorsData(duplicateIndicators, 38);
+    assert.equal(indicators.length, 1);
+    assert.match(indicators.normalizationIssues[0].message, /repetido/i);
 });
 
-test('rechaza años fuera de rango antes de construir las gráficas', () => {
+test('omite años fuera de rango antes de construir las gráficas', () => {
     const payload = structuredClone(indicatorsPayload);
     payload.data[0].resultados[0].anio = '1800';
 
-    assert.throws(() => normalizeIndicatorsData(payload, 38), /año válido/i);
+    const indicators = normalizeIndicatorsData(payload, 38);
+    assert.equal(indicators.length, indicatorsPayload.data.length - 1);
+    assert.match(indicators.normalizationIssues[0].message, /año válido/i);
 });
 
 test('la pantalla principal consulta únicamente el catálogo de programas', async t => {
@@ -182,107 +184,43 @@ test('la pantalla principal consulta únicamente el catálogo de programas', asy
     assert.deepEqual(requests, ['https://api.example.test/api/consulta/programas']);
 });
 
-test('consulta los indicadores por programa y omite programas vacíos', async t => {
-    const requests = [];
-    const programPayload = {
-        data: programCatalog.map(program => ({
-            numero: program.numero,
-            nombre: program.nombre,
-            eje_general: program.ejeGeneral,
-            eje_rector: program.ejeRector,
-            numero_indicadores: program.numero === 38 ? 4 : 0
-        }))
-    };
-    const originalFetch = globalThis.fetch;
-    t.after(() => {
-        globalThis.fetch = originalFetch;
-    });
-    globalThis.fetch = async url => {
-        requests.push(String(url));
-        if (String(url).endsWith('/api/consulta/programas')) {
-            return new Response(JSON.stringify(programPayload), {
-                headers: { 'content-type': 'application/json' }
-            });
-        }
-        const payload = String(url).endsWith('/programa/38/indicadores') ? indicatorsPayload : { data: [] };
-        return new Response(JSON.stringify(payload), {
-            headers: { 'content-type': 'application/json' }
-        });
-    };
-
-    const result = await loadProgramsWithIndicators({ baseUrl: 'https://api.example.test/' });
-    const { programs } = result;
-
-    assert.equal(programs.length, 40);
-    assert.deepEqual(result.failedProgramNumbers, []);
-    assert.equal(programs.find(program => program.numero === 38).indicadores.length, 4);
-    assert.deepEqual(programs.find(program => program.numero === 22).indicadores, []);
-    assert.deepEqual(requests.sort(), [
-        'https://api.example.test/api/consulta/programa/38/indicadores',
-        'https://api.example.test/api/consulta/programas'
-    ]);
-});
-
-test('conserva resultados válidos cuando falla el detalle de un programa', async t => {
-    const originalFetch = globalThis.fetch;
-    t.after(() => {
-        globalThis.fetch = originalFetch;
-    });
-    const payload = {
-        data: programCatalog.map(program => ({
-            numero: program.numero,
-            nombre: program.nombre,
-            eje_general: program.ejeGeneral,
-            eje_rector: program.ejeRector,
-            numero_indicadores: [22, 38].includes(program.numero) ? 1 : 0
-        }))
-    };
-    globalThis.fetch = async url => {
-        if (String(url).endsWith('/api/consulta/programas')) return Response.json(payload);
-        if (String(url).endsWith('/programa/22/indicadores')) return new Response('', { status: 503 });
-        return Response.json(indicatorsPayload);
-    };
-
-    const result = await loadProgramsWithIndicators({ baseUrl: 'https://api.example.test' });
-
-    assert.deepEqual(result.failedProgramNumbers, [22]);
-    assert.equal(result.programs.find(program => program.numero === 22).indicatorLoadError, true);
-    assert.equal(result.programs.find(program => program.numero === 38).indicadores.length, 4);
-});
-
-test('rechaza un listado oficial incompleto antes de reemplazar la navegación', async t => {
+test('acepta el catálogo dinámico publicado por la API oficial', async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => {
         globalThis.fetch = originalFetch;
     });
     globalThis.fetch = async () => Response.json({ data: programsPayload.data });
 
-    await assert.rejects(
-        loadProgramsWithIndicators({ baseUrl: 'https://api.example.test' }),
-        /listado oficial está incompleto/i
-    );
+    const programs = await loadProgramsCatalog({ baseUrl: 'https://api.example.test' });
+    assert.equal(programs.length, programsPayload.data.length);
 });
 
-test('conserva el catálogo completo y agrega únicamente los indicadores disponibles', () => {
+test('la API oficial prevalece sobre el catálogo local', () => {
     const apiPrograms = normalizeProgramsData(programsPayload);
     const program38 = apiPrograms.find(program => program.numero === 38);
     program38.indicadores = normalizeIndicatorsData(indicatorsPayload, 38);
 
     const programs = mergeCatalogWithPrograms(programCatalog, [program38]);
 
-    assert.equal(programs.length, 40);
-    assert.equal(new Set(programs.map(program => program.ejeRector)).size, 5);
-    assert.equal(new Set(programs.map(program => `${program.ejeRector}::${program.ejeGeneral}`)).size, 13);
-    assert.equal(programs.find(program => program.numero === 22).nombre, 'Arte y Cultura');
-    assert.equal(programs.find(program => program.numero === 35).nombre, 'Desarrollo integral de ciencia, tecnología e innovación para la competitividad');
-    assert.equal(programs.find(program => program.numero === 24).ejeGeneral, 'Infraestructura y Ordenamiento Territorial');
-    assert.equal(programs.find(program => program.numero === 38).indicadores.length, 4);
-    assert.deepEqual(programs.find(program => program.numero === 37).indicadores, []);
+    assert.equal(programs.length, 1);
+    assert.equal(programs[0].nombre, program38.nombre);
+    assert.equal(programs[0].ejeRector, program38.ejeRector);
+    assert.equal(programs[0].indicadores.length, 4);
 });
 
-test('rechaza programas de la API que no pertenecen al catálogo institucional', () => {
-    assert.throws(
-        () => mergeCatalogWithPrograms(programCatalog, [{ numero: 999, indicadores: [] }]),
-        /no existe en el catálogo/i
-    );
+test('acepta altas oficiales sin exigir una copia local previa', () => {
+    const programs = mergeCatalogWithPrograms(programCatalog, [{
+        id: 999,
+        tipo: 'sectoriales',
+        key: 'sectoriales:999',
+        numero: 999,
+        nombre: 'Nuevo programa oficial',
+        ejeRector: 'Nuevo eje',
+        ejeGeneral: 'Nueva agrupación',
+        numeroIndicadores: 0,
+        indicadores: []
+    }]);
+
+    assert.equal(programs.length, 1);
+    assert.equal(programs[0].nombre, 'Nuevo programa oficial');
 });

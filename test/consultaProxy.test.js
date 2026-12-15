@@ -125,3 +125,45 @@ test('el proxy traduce un timeout del servicio SIRA a 504', async () => {
         assert.match((await response.json()).error, /tardó demasiado/);
     });
 });
+
+test('el proxy rechaza HTML exitoso en endpoints JSON', async () => {
+    const router = createConsultaRouter({
+        fetchImpl: async () => new Response('<html>Error</html>', {
+            headers: { 'content-type': 'text/html' }
+        })
+    });
+
+    await withServer(router, async baseUrl => {
+        const response = await fetch(`${baseUrl}/api/consulta/programas`);
+        assert.equal(response.status, 502);
+        assert.match((await response.json()).error, /formato inesperado/);
+    });
+});
+
+test('el proxy respeta el prefijo configurado del upstream', async () => {
+    const requests = [];
+    const router = createConsultaRouter({
+        upstreamBaseUrl: 'https://example.test/sira',
+        fetchImpl: async url => {
+            requests.push(String(url));
+            return Response.json({ data: [] });
+        }
+    });
+
+    await withServer(router, async baseUrl => {
+        await fetch(`${baseUrl}/api/consulta/programas`);
+    });
+    assert.deepEqual(requests, ['https://example.test/sira/api/consulta/programas']);
+});
+
+test('el proxy limita la frecuencia por cliente', async () => {
+    const router = createConsultaRouter({
+        rateLimitMax: 1,
+        fetchImpl: async () => Response.json({ data: [] })
+    });
+
+    await withServer(router, async baseUrl => {
+        assert.equal((await fetch(`${baseUrl}/api/consulta/programas`)).status, 200);
+        assert.equal((await fetch(`${baseUrl}/api/consulta/programas`)).status, 429);
+    });
+});

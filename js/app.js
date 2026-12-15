@@ -46,8 +46,8 @@ let themeByRector = new Map();
 let state = null;
 let indicatorLoadStatus = 'loading';
 let indicatorLoadMessage = '';
-let indicatorLoadNoticeTitle = '';
 let colorThemeController = null;
+let catalogCacheSavedAt = null;
 const indicatorRequests = new Map();
 
 const ui = {};
@@ -77,8 +77,11 @@ const clickActionHandlers = {
     'select-general-tab': ({ general }) => selectGeneralTab(general),
     'select-program': ({ id }) => selectProgram(id),
     'toggle-ficha': ({ id }) => toggleFicha(id),
+    'retry-indicators': () => retrySelectedProgramIndicators(),
     'chart-mode': ({ id, mode }) => setFichaChartMode(id, mode),
     'download-ficha': ({ id }) => indicatorController.downloadFicha(id),
+    'download-generated-ficha': ({ id }) => indicatorController.downloadGeneratedFicha(id),
+    'close-ficha-error-alert': ({ id }) => indicatorController.closeFichaErrorAlert(id),
     'close-missing-ficha-alert': ({ id }) => indicatorController.closeMissingFichaAlert(id),
     'download-history-csv': ({ id }) => indicatorController.downloadHistoryCsv(id),
     'download-program-package': ({ type, target }) => reportController.downloadProgramPackage(type, target),
@@ -133,6 +136,7 @@ async function ensureProgramIndicators(programNumber) {
     if (indicatorRequests.has(requestKey)) return indicatorRequests.get(requestKey);
 
     program.indicatorLoadError = false;
+    program.indicatorLoadMessage = '';
     if (String(state?.selectedProgramId) === String(programNumber)) renderMainContent(false);
 
     const request = loadIndicatorsData({
@@ -143,9 +147,15 @@ async function ensureProgramIndicators(programNumber) {
         program.numeroIndicadores = indicators.length;
         program.indicatorsLoaded = true;
         program.indicatorLoadError = false;
-        writeProgramsCache(programsData);
-    }).catch(() => {
+        program.indicatorLoadMessage = '';
+        program.indicatorLoadWarning = indicators.normalizationIssues?.length
+            ? `${indicators.normalizationIssues.length} registros no pudieron procesarse.`
+            : '';
+        program.indicatorsSavedAt = Date.now();
+        writeProgramsCache(programsData, { catalogSavedAt: catalogCacheSavedAt });
+    }).catch(error => {
         program.indicatorLoadError = true;
+        program.indicatorLoadMessage = error.message || 'No fue posible consultar los indicadores.';
     }).finally(() => {
         indicatorRequests.delete(requestKey);
         if (String(state?.selectedProgramId) !== String(programNumber)) return;
@@ -165,6 +175,15 @@ function ensureSelectedProgramIndicators() {
     void ensureProgramIndicators(state.selectedProgramId);
 }
 
+function retrySelectedProgramIndicators() {
+    const program = getSelectedProgram();
+    if (!program) return;
+    program.indicatorLoadError = false;
+    program.indicatorsLoaded = false;
+    renderMainContent(false);
+    void ensureProgramIndicators(program.id ?? program.numero);
+}
+
 async function init() {
     ui.primaryNav = document.getElementById('primary-nav');
     ui.mainContent = document.getElementById('main-content');
@@ -178,6 +197,7 @@ async function init() {
     ui.colorThemeIcon = document.getElementById('color-theme-icon');
 
     let cachedPrograms = readProgramsCache();
+    catalogCacheSavedAt = cachedPrograms?.savedAt ?? null;
     try {
         programsData = cachedPrograms
             ? prepareCachedPrograms(cachedPrograms.programs)
@@ -213,18 +233,17 @@ async function init() {
         try {
             const apiPrograms = await loadProgramsCatalog({ baseUrl: INDICATORS_API_BASE_URL });
             programsData = prepareCatalogPrograms(apiPrograms);
-            writeProgramsCache(programsData);
+            catalogCacheSavedAt = Date.now();
+            writeProgramsCache(programsData, { catalogSavedAt: catalogCacheSavedAt });
             themeByRector = createThemeByRector(programsData);
             state.filteredPrograms = [...programsData];
             indicatorLoadStatus = 'loaded';
             indicatorLoadMessage = '';
-            indicatorLoadNoticeTitle = '';
             reconcileRoute(state, programsData, { validateProgram: true });
             revealProgramInSidebar(state, getSelectedProgram());
         } catch (error) {
             indicatorLoadStatus = 'error';
             indicatorLoadMessage = error.message || 'Verifica que el servidor de indicadores esté disponible.';
-            indicatorLoadNoticeTitle = '';
             reconcileRoute(state, programsData, { validateProgram: true });
         }
     }
@@ -292,13 +311,6 @@ function onActionKeydown(event) {
         return;
     }
 
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-
-    const row = event.target.closest('.ind-row[data-action]');
-    if (!row) return;
-
-    event.preventDefault();
-    row.click();
 }
 
 function moveTabFocus(currentTab, key) {
@@ -326,6 +338,20 @@ function renderAll(animateMain = true) {
     renderPrimaryNavigation();
     renderProgramSidebar();
     renderMainContent(animateMain);
+    syncDocumentTitle();
+}
+
+function syncDocumentTitle() {
+    const program = getSelectedProgram();
+    const sectionTitle = {
+        portada: 'Inicio',
+        descargas: 'Descargas',
+        metodologia: 'Metodología'
+    }[state.activeSection];
+    const title = program?.nombre || sectionTitle || PROGRAM_TYPES.find(type => type.id === state.selectedProgramType)?.label;
+    document.title = title
+        ? `${title} · SIRA Nayarit`
+        : 'SIRA · Seguimiento de Indicadores · Nayarit';
 }
 
 function renderPrimaryNavigation() {
@@ -476,6 +502,9 @@ function selectProgramType(programType) {
     if (!selectProgramTypeState(state, programType)) return;
     setSidebarOpen(false);
     commitNavigation();
+    window.requestAnimationFrame(() => {
+        ui.mainContent.querySelector('h1')?.focus({ preventScroll: true });
+    });
 }
 
 function selectSection(section) {
@@ -583,6 +612,9 @@ function selectProgram(id) {
     setSidebarOpen(false);
     commitNavigation();
     ensureSelectedProgramIndicators();
+    window.requestAnimationFrame(() => {
+        document.getElementById(`program-title-${program.numero}`)?.focus({ preventScroll: true });
+    });
 }
 
 function selectProgramForSection(id, section) {
@@ -612,6 +644,12 @@ function selectProgramForSection(id, section) {
     revealProgramInSidebar(state, program);
     commitNavigation();
     ensureSelectedProgramIndicators();
+    window.requestAnimationFrame(() => {
+        const headingId = section === 'descargas'
+            ? 'report-program-title'
+            : `program-title-${program.numero}`;
+        document.getElementById(headingId)?.focus({ preventScroll: true });
+    });
 }
 
 function renderMainContent(animate = true) {
@@ -635,7 +673,7 @@ function renderMainContent(animate = true) {
     if (
         ['inicio', 'indicadores', 'descargas'].includes(state.activeSection)
         && state.selectedProgramType === DEFAULT_PROGRAM_TYPE
-        && (indicatorLoadStatus !== 'loaded' || indicatorLoadMessage)
+        && indicatorLoadStatus !== 'loaded'
     ) {
         ui.mainContent.insertAdjacentHTML('afterbegin', renderIndicatorLoadNotice());
     }
@@ -645,11 +683,8 @@ function renderMainContent(animate = true) {
 
 function renderIndicatorLoadNotice() {
     const failed = indicatorLoadStatus === 'error';
-    const cached = indicatorLoadStatus === 'loaded';
-    const title = failed
-        ? 'Indicadores no disponibles'
-        : indicatorLoadNoticeTitle || (cached ? 'Datos guardados' : 'Cargando indicadores');
-    const message = failed || cached
+    const title = failed ? 'Indicadores no disponibles' : 'Cargando indicadores';
+    const message = failed
         ? indicatorLoadMessage
         : 'Consultando los programas disponibles.';
 
@@ -708,17 +743,25 @@ function renderIndicadores(program, animate = true) {
         themeStyle: themeStyle(theme),
         loadStatus: programIndicatorLoadStatus(program),
         expandedIndicatorId: state.expandedIndicatorId,
-        chartModes: state.fichaChartModes,
-        annualYears: state.fichaAnnualYears,
+        chartModes: Object.fromEntries(indicators.map(indicator => [
+            indicator.id,
+            state.fichaChartModes[indicatorStateKey(program, indicator.id)]
+        ])),
+        annualYears: Object.fromEntries(indicators.map(indicator => [
+            indicator.id,
+            state.fichaAnnualYears[indicatorStateKey(program, indicator.id)]
+        ])),
+        errorMessage: program.indicatorLoadMessage,
         animate
     });
 
     const chartIndicator = indicators.find(indicator => indicator.id === state.expandedIndicatorId);
     if (!chartIndicator) return;
 
-    const chartMode = state.fichaChartModes[chartIndicator.id] || 'historic';
+    const stateKey = indicatorStateKey(program, chartIndicator.id);
+    const chartMode = state.fichaChartModes[stateKey] || 'historic';
     if (chartMode === 'historic') historicChart.mount(chartIndicator);
-    else annualChart.mount(chartIndicator, state.fichaAnnualYears[chartIndicator.id]);
+    else annualChart.mount(chartIndicator, state.fichaAnnualYears[stateKey]);
 }
 
 function renderDescargas(animate = true) {
@@ -742,7 +785,8 @@ function renderDescargas(animate = true) {
 }
 
 function toggleFicha(id) {
-    state.expandedIndicatorId = state.expandedIndicatorId === id ? null : id;
+    const isClosing = state.expandedIndicatorId === id;
+    state.expandedIndicatorId = isClosing ? null : id;
     renderMainContent(false);
     syncBrowserHistory(true);
 
@@ -753,23 +797,34 @@ function toggleFicha(id) {
                 behavior: reducedMotion ? 'auto' : 'smooth',
                 block: 'start'
             });
+            document.getElementById(`ficha-${id}`)?.querySelector('.btn-close-ficha')?.focus({ preventScroll: true });
+        });
+    } else {
+        window.requestAnimationFrame(() => {
+            document.getElementById(`row-${id}`)?.querySelector('.indicator-row-toggle')?.focus({ preventScroll: true });
         });
     }
 }
 
+function indicatorStateKey(program, indicatorId) {
+    return `${program?.key || program?.numero || 'program'}:${indicatorId}`;
+}
+
 function setFichaChartMode(id, mode) {
     if (!['annual', 'historic'].includes(mode)) return;
-    if ((state.fichaChartModes[id] || 'historic') === mode) return;
+    const key = indicatorStateKey(getSelectedProgram(), id);
+    if ((state.fichaChartModes[key] || 'historic') === mode) return;
 
-    state.fichaChartModes[id] = mode;
+    state.fichaChartModes[key] = mode;
     if (!updateFichaChart(id)) renderAll(false);
 }
 
 function setFichaAnnualYear(id, year) {
     const selectedYear = Number.parseInt(year, 10);
-    if (!Number.isFinite(selectedYear) || state.fichaAnnualYears[id] === selectedYear) return;
+    const key = indicatorStateKey(getSelectedProgram(), id);
+    if (!Number.isFinite(selectedYear) || state.fichaAnnualYears[key] === selectedYear) return;
 
-    state.fichaAnnualYears[id] = selectedYear;
+    state.fichaAnnualYears[key] = selectedYear;
     if (!updateFichaChart(id)) renderAll(false);
 }
 
@@ -781,8 +836,9 @@ function updateFichaChart(id) {
     const kpis = ficha?.querySelector('.ficha-kpis');
     if (!indicator || !ficha || !chartBody || !kpis) return false;
 
-    const mode = state.fichaChartModes[id] || 'historic';
-    const selectedYear = state.fichaAnnualYears[id];
+    const key = indicatorStateKey(program, id);
+    const mode = state.fichaChartModes[key] || 'historic';
+    const selectedYear = state.fichaAnnualYears[key];
     annualChart.destroy();
     historicChart.destroy();
     chartBody.innerHTML = mode === 'historic'

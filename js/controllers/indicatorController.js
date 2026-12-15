@@ -1,5 +1,10 @@
 import { downloadBlob } from '../services/downloadService.js';
-import { fetchOfficialFicha, fichaFileName, generatedFichaBlob } from '../services/fichaService.js';
+import {
+    fetchOfficialFicha,
+    fichaFileName,
+    generatedFichaBlob,
+    generatedFichaFileName
+} from '../services/fichaService.js';
 import { buildHistoryCsv, historyCsvFileName } from '../utils/csv.js';
 
 export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
@@ -12,7 +17,7 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
     function downloadGeneratedFicha(program, indicator) {
         downloadBlob(
             generatedFichaBlob(program, indicator),
-            fichaFileName(indicator.nombre, 'html')
+            generatedFichaFileName(indicator.nombre)
         );
     }
 
@@ -22,6 +27,21 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
 
         alert.hidden = false;
         alert.querySelector('[data-action="close-missing-ficha-alert"]')?.focus();
+    }
+
+    function showFichaErrorAlert(id) {
+        const alert = document.getElementById(`ficha-error-alert-${id}`);
+        if (!alert) return;
+        alert.hidden = false;
+        alert.querySelector('[data-action="download-generated-ficha"]')?.focus();
+    }
+
+    function closeFichaErrorAlert(id) {
+        const alert = document.getElementById(`ficha-error-alert-${id}`);
+        if (alert) alert.hidden = true;
+        document.getElementById(`ficha-${id}`)
+            ?.querySelector('[data-action="download-ficha"]')
+            ?.focus();
     }
 
     function closeMissingFichaAlert(id) {
@@ -55,8 +75,8 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
             const file = await fetchOfficialFicha(indicator, apiBaseUrl);
             downloadBlob(file.blob, fichaFileName(indicator.nombre, file.extension));
         } catch (error) {
-            console.error('No se pudo descargar la ficha oficial; se generará la ficha local.', error);
-            downloadGeneratedFicha(program, indicator);
+            console.error('No se pudo descargar la ficha oficial.', error);
+            showFichaErrorAlert(id);
         } finally {
             if (button) {
                 button.disabled = false;
@@ -64,6 +84,13 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
             }
             if (label) label.textContent = 'Descargar ficha técnica';
         }
+    }
+
+    function downloadGeneratedFichaById(id) {
+        const { program, indicator } = findIndicator(id);
+        if (!program || !indicator) return;
+        downloadGeneratedFicha(program, indicator);
+        closeFichaErrorAlert(id);
     }
 
     function downloadHistoryCsv(id) {
@@ -77,5 +104,11 @@ export function createIndicatorController({ getSelectedProgram, apiBaseUrl }) {
         downloadBlob(blob, historyCsvFileName(indicator.nombre));
     }
 
-    return { closeMissingFichaAlert, downloadFicha, downloadHistoryCsv };
+    return {
+        closeFichaErrorAlert,
+        closeMissingFichaAlert,
+        downloadFicha,
+        downloadGeneratedFicha: downloadGeneratedFichaById,
+        downloadHistoryCsv
+    };
 }

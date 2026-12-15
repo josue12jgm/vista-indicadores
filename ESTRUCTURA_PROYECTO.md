@@ -100,7 +100,7 @@ vista indicadores/
 | `js/services/fichaService.js` | Obtiene fichas oficiales y genera la alternativa HTML local. |
 | `js/services/programCache.js` | Conserva durante una hora la última carga válida y descarta datos persistidos vencidos o incompatibles. |
 | `js/services/reportPackageService.js` | Construye paquetes ZIP con fichas oficiales descargadas correctamente o históricos CSV. |
-| `js/utils/collections.js` | Agrupa programas e indicadores y calcula promedios de avance utilizados por las tarjetas jerárquicas. |
+| `js/utils/collections.js` | Agrupa programas e indicadores para las vistas jerárquicas. |
 | `js/utils/csv.js` | Genera la descarga CSV de las series históricas y nombres de archivo seguros. |
 | `js/utils/format.js` | Escapa HTML, normaliza texto y formatea valores y porcentajes. |
 | `js/utils/indicatorMetrics.js` | Centraliza el avance anual, avance hacia Meta 2027, normalización de nulos y semáforo. |
@@ -132,7 +132,7 @@ flowchart LR
     C["js/catalog.js"] -->|"Respaldo local"| A
     F["js/config.js"] -->|"Mismo origen"| A
     A -->|"GET /api/consulta/..."| P["Proxy Express"]
-    P -->|"Caché 5 min"| E["sira.iplanay.gob.mx"]
+    P -->|"Caché 1 min"| E["sira.iplanay.gob.mx"]
     E -->|"Respuestas con data"| P
     A --> CT["Controllers"]
     CT --> S["Services"]
@@ -164,12 +164,12 @@ El frontend consume `GET /api/consulta/programas` y después `GET /api/consulta/
 
 ```http
 GET http://localhost:3210/api/health
-GET http://localhost:3210/api/programas
-GET http://localhost:3210/api/programas/:numero
-GET http://localhost:3210/api/programas/:numero/indicadores
-GET http://localhost:3210/api/indicadores
-GET http://localhost:3210/api/indicadores/:id
-GET http://localhost:3210/api/indicadores/:id/historico
+GET http://localhost:3210/api/demo/programas
+GET http://localhost:3210/api/demo/programas/:numero
+GET http://localhost:3210/api/demo/programas/:numero/indicadores
+GET http://localhost:3210/api/demo/indicadores
+GET http://localhost:3210/api/demo/indicadores/:id
+GET http://localhost:3210/api/demo/indicadores/:id/historico
 ```
 
 ## Navegación
@@ -220,13 +220,13 @@ Las URLs antiguas con parámetros de consulta siguen aceptándose como rutas sec
 
 1. Express sirve `index.html` desde `http://localhost:3210`.
 2. `index.html` carga `js/app.js` como módulo.
-3. `app.js` restaura una caché completa válida o crea el respaldo de 40 programas desde `js/catalog.js`.
+3. `app.js` restaura una caché vigente o crea el respaldo local desde `js/catalog.js`.
 4. La ruta se restaura desde `window.location.pathname`; las URLs heredadas todavía se leen desde `window.location.search`.
 5. `api.js` consulta el listado oficial completo mediante el proxy, con un timeout de 10 segundos.
 6. Los indicadores se solicitan de forma diferida al abrir un programa y se normalizan al modelo interno.
 7. Los programas oficiales reemplazan el respaldo local y se guardan durante una hora en la caché del navegador.
 8. La ruta se reconcilia con los indicadores cargados y se descartan identificadores inexistentes.
-9. Los selectores omiten programas sin indicadores, pero la navegación estructural conserva los 40 programas.
+9. Los selectores omiten programas sin indicadores; el catálogo oficial determina qué programas forman parte de la navegación cuando está disponible.
 10. Si la actualización falla, se conserva la caché válida; sin caché, el catálogo de respaldo continúa navegable.
 
 La interfaz ya no contiene buscador ni tarjetas de resumen global.

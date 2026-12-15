@@ -5,6 +5,7 @@ import {
     calculateExerciseProgress,
     calculateProgress,
     clampProgress,
+    latestReportedPoint,
     statusFromProgress
 } from '../js/utils/indicatorMetrics.js';
 
@@ -103,6 +104,33 @@ test('calcula el cumplimiento anual según el sentido del indicador', () => {
     assert.equal(calculateExerciseProgress('Ascendente', 100, 80), 80);
     assert.equal(calculateExerciseProgress('Descendente', 100, 80), 125);
     assert.equal(calculateExerciseProgress('Constante', 100, 95), 95);
+});
+
+test('respeta el sentido de indicadores con metas negativas', () => {
+    assert.equal(calculateExerciseProgress('Ascendente', -2, -3), 50);
+    assert.equal(calculateExerciseProgress('Ascendente', -2, -1), 150);
+    assert.equal(calculateExerciseProgress('Descendente', -2, -3), 150);
+    assert.equal(calculateExerciseProgress('Descendente', -2, -1), 50);
+});
+
+test('excluye la línea base del último resultado reportado', () => {
+    assert.equal(latestReportedPoint([{ anio: 2021, resultado: 10, tipo: 'base' }]), null);
+});
+
+test('busca hacia atrás el último resultado anual disponible', () => {
+    const indicator = applyIndicatorMetrics({
+        sentido: 'Ascendente',
+        lineaBase: 5,
+        meta2027: 20,
+        historico: [
+            { anio: 2021, resultado: 5, tipo: 'base' },
+            { anio: 2022, programado: 8, resultado: 7 },
+            { anio: 2023, programado: 10, resultado: null },
+            { anio: 2024, programado: 12, resultado: 11 }
+        ]
+    });
+
+    assert.equal(indicator.baseAnual, 7);
 });
 
 test('calcula el avance hacia Meta 2027 según el sentido del indicador', () => {

@@ -42,9 +42,8 @@ export function renderLandingView(animate = true) {
         <section class="home-landing ${animationClass}" aria-labelledby="home-landing-title">
             <div class="home-landing-main home-hero" data-enter>
                 <div class="home-introduction">
-                    <p class="home-period">Nayarit · 2021–2027</p>
-                    <h1 id="home-landing-title" tabindex="-1">Seguimiento y evaluación del desarrollo estatal</h1>
-                    <p class="home-lead">Consulta metas, resultados e históricos de los 40 programas derivados del Plan Estatal de Desarrollo.</p>
+                    <h1 id="home-landing-title" tabindex="-1"><span class="home-period">Nayarit · 2021–2027</span>Seguimiento y evaluación del desarrollo estatal</h1>
+                    <p class="home-lead">Consulta metas, resultados e históricos de los programas publicados por la fuente oficial.</p>
                     <div class="home-actions">
                         <a class="action-button action-button--primary home-primary-action" href="#consulta-indicadores">Consultar indicadores</a>
                         <a class="home-text-link" href="/metodologia" data-action="select-section" data-section="metodologia">Ver metodología</a>
@@ -78,8 +77,8 @@ export function renderLandingView(animate = true) {
                     </div>
                     <div class="home-result-card">
                         <span>Plan Estatal</span>
-                        <strong>40 programas</strong>
-                        <small>4 rutas de consulta</small>
+                        <strong>Catálogo oficial</strong>
+                        <small>1 ruta disponible · 3 próximas</small>
                     </div>
                 </div>
             </div>

@@ -130,9 +130,13 @@ export function renderAnnualKpis(indicator, selectedYear) {
 function previousResult(indicator, year) {
     const history = indicator.historico || [];
     const index = history.findIndex(point => point.anio === year);
-    return index <= 0
-        ? indicator.lineaBase
-        : (history[index - 1].resultado ?? indicator.lineaBase);
+    if (index <= 0) return indicator.lineaBase;
+    for (let previousIndex = index - 1; previousIndex >= 0; previousIndex -= 1) {
+        if (Number.isFinite(history[previousIndex]?.resultado)) {
+            return history[previousIndex].resultado;
+        }
+    }
+    return indicator.lineaBase;
 }
 
 export function renderAnnualChart(indicator, selectedYear) {
@@ -182,7 +186,8 @@ export function historicChartRows(indicator) {
 }
 
 export function renderHistoricChart(indicator) {
-    if (!historicChartRows(indicator).length) {
+    const rows = historicChartRows(indicator);
+    if (!rows.length) {
         return '<div class="chart-heading">Sin histórico disponible</div>';
     }
 
@@ -200,6 +205,11 @@ export function renderHistoricChart(indicator) {
                 <canvas data-history-chart="${escapeHtml(indicator.id)}" role="img" aria-label="${escapeHtml(accessibleLabel)}">
                     ${escapeHtml(accessibleLabel)}. Los datos también están disponibles para descarga en CSV.
                 </canvas>
+                <table class="sr-only">
+                    <caption>Datos de la serie histórica de ${escapeHtml(indicator.nombre)}</caption>
+                    <thead><tr><th scope="col">Año</th><th scope="col">Meta programada</th><th scope="col">Resultado</th></tr></thead>
+                    <tbody>${rows.map(row => `<tr><th scope="row">${escapeHtml(row.year)}</th><td>${escapeHtml(formatValue(row.programmed))}</td><td>${escapeHtml(formatValue(row.result))}</td></tr>`).join('')}</tbody>
+                </table>
             </div>
         </div>`;
 }
@@ -243,6 +253,16 @@ function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
                                             data-action="close-missing-ficha-alert" data-id="${escapeHtml(indicator.id)}"
                                             aria-label="Cerrar alerta" title="Cerrar alerta"><span aria-hidden="true">×</span></button>
                                     </div>` : ''}
+                                <div class="ficha-download-alert is-error" id="ficha-error-alert-${escapeHtml(indicator.id)}" role="alert" hidden>
+                                    <span>No fue posible descargar la ficha oficial.</span>
+                                    <button type="button" class="action-button action-button--secondary"
+                                        data-action="download-generated-ficha" data-id="${escapeHtml(indicator.id)}">
+                                        Descargar resumen no oficial
+                                    </button>
+                                    <button type="button" class="btn-close-ficha ficha-download-alert-close"
+                                        data-action="close-ficha-error-alert" data-id="${escapeHtml(indicator.id)}"
+                                        aria-label="Cerrar alerta" title="Cerrar alerta"><span aria-hidden="true">×</span></button>
+                                </div>
                             </div>
                         </div>
                         <div class="ficha-chart-box">
@@ -269,15 +289,21 @@ function renderIndicatorRow(indicator, context) {
     const latestAcronym = latestResult != null && indicator.siglas
         ? `<span class="ind-sigla" style="color:${color}">${escapeHtml(String(indicator.siglas).trim())}</span>`
         : '';
+    const reportDate = latestReport?.fechaReporte
+        ? `<small class="report-date">Reporte: ${escapeHtml(latestReport.fechaReporte)}</small>`
+        : '';
 
     return `
-        <tr class="ind-row ${isOpen ? 'active' : ''}" id="row-${escapeHtml(indicator.id)}" role="button" tabindex="0"
-            data-action="toggle-ficha" data-id="${escapeHtml(indicator.id)}" aria-expanded="${isOpen}" aria-controls="ficha-${escapeHtml(indicator.id)}">
-            <td class="ind-name"><span class="indicator-title">${escapeHtml(indicator.nombre)}</span></td>
+        <tr class="ind-row ${isOpen ? 'active' : ''}" id="row-${escapeHtml(indicator.id)}">
+            <td class="ind-name"><button type="button" class="indicator-row-toggle" data-action="toggle-ficha"
+                data-id="${escapeHtml(indicator.id)}" aria-expanded="${isOpen}" ${isOpen ? `aria-controls="ficha-${escapeHtml(indicator.id)}"` : ''}>
+                <span class="indicator-title">${escapeHtml(indicator.nombre)}</span>
+            </button></td>
             <td>
                 <div class="latest-report-cell">
                     <span class="period-chip">${escapeHtml(latestYear)}</span>
                     <strong style="color:${latestResult != null ? color : 'inherit'}">${escapeHtml(formatValue(latestResult))}${latestAcronym}</strong>
+                    ${reportDate}
                 </div>
             </td>
             <td>
@@ -304,7 +330,13 @@ function renderIndicatorRows(indicators, context) {
         loaded: 'Este programa no tiene indicadores registrados.'
     }[context.loadStatus];
 
-    return `<tr><td class="indicator-table-empty" colspan="3">${message}</td></tr>`;
+    const retry = context.loadStatus === 'error'
+        ? '<button type="button" class="action-button action-button--secondary" data-action="retry-indicators">Reintentar</button>'
+        : '';
+    const details = context.loadStatus === 'error' && context.errorMessage
+        ? `<small>${escapeHtml(context.errorMessage)}</small>`
+        : '';
+    return `<tr><td class="indicator-table-empty" colspan="3"><span>${message}</span>${details}${retry}</td></tr>`;
 }
 
 export function renderIndicatorsView({
@@ -316,21 +348,23 @@ export function renderIndicatorsView({
     expandedIndicatorId,
     chartModes,
     annualYears,
+    errorMessage,
     animate = true
 }) {
     const indicators = program.indicadores || [];
     const animationClass = animate ? 'fade-in' : 'no-enter-animation';
-    const context = { loadStatus, expandedIndicatorId, chartModes, annualYears };
+    const context = { loadStatus, expandedIndicatorId, chartModes, annualYears, errorMessage };
 
     return `
         ${pickerMarkup}
         <div class="program-title-box ${animationClass}" style="${themeStyle}">
-            <h2 id="program-title-${escapeHtml(program.numero)}">
+            <h2 id="program-title-${escapeHtml(program.numero)}" tabindex="-1">
                 <span>${escapeHtml(program.nombre)}</span>
                 <span class="program-title-kind"><span aria-hidden="true">|</span> Programa</span>
             </h2>
         </div>
         <section class="program-panel ${animationClass}" style="${themeStyle}" aria-labelledby="program-title-${escapeHtml(program.numero)}">
+            ${program.indicatorLoadWarning ? `<p class="data-notice is-error" role="status">${escapeHtml(program.indicatorLoadWarning)} Los demás indicadores se muestran normalmente.</p>` : ''}
             <div class="table-wrap">
                 <table class="indicator-table">
                     <caption class="sr-only">Indicadores del programa ${escapeHtml(program.numero)}</caption>

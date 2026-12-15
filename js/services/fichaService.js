@@ -39,9 +39,6 @@ export async function fetchOfficialFicha(indicator, apiBaseUrl) {
         throw new TypeError('La API no devolvió una ficha PDF o Excel válida');
     }
 
-    const blob = await response.blob();
-    if (!blob.size) throw new Error('La ficha técnica está vacía');
-
     const extension = fileExtension(
         fileUrl,
         contentType,
@@ -50,6 +47,15 @@ export async function fetchOfficialFicha(indicator, apiBaseUrl) {
     if (!extension) {
         throw new TypeError('No fue posible determinar el formato de la ficha técnica');
     }
+
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!bytes.length) throw new Error('La ficha técnica está vacía');
+    const validSignature = extension === 'pdf'
+        ? String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-'
+        : bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04;
+    if (!validSignature) throw new TypeError('El contenido de la ficha técnica no coincide con su formato');
+
+    const blob = new Blob([bytes], { type: contentType || 'application/octet-stream' });
 
     return { blob, extension };
 }
@@ -60,6 +66,8 @@ export function generatedFichaBlob(program, indicator) {
         ['Eje rector', program.ejeRector],
         ['Eje general', program.ejeGeneral],
         ['Indicador', indicator.nombre],
+        ['Carácter del documento', 'Resumen generado localmente; no es una ficha oficial de SIRA'],
+        ['Objetivo específico', indicator.objetivoEspecifico],
         ['Descripción', indicator.descripcion],
         ['Sentido', indicator.sentido],
         ['Unidad', indicator.unidad ?? 'Valor'],
@@ -70,7 +78,8 @@ export function generatedFichaBlob(program, indicator) {
         ['Avance del ejercicio', formatPercent(indicator.avanceProgramado)],
         ['Avance hacia Meta 2027', formatPercent(indicator.avanceMeta)],
         ['Fórmula', indicator.formula],
-        ['Tipo de cálculo', indicator.tipoCalculo]
+        ['Dependencia responsable', indicator.dependencia?.nombre],
+        ['Responsable del reporte', indicator.usuarioResponsable]
     ];
     const rows = fields.map(([label, value]) => `
         <tr>
@@ -82,7 +91,7 @@ export function generatedFichaBlob(program, indicator) {
         <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1">
-            <title>Ficha técnica · ${escapeHtml(indicator.nombre)}</title>
+            <title>Resumen no oficial · ${escapeHtml(indicator.nombre)}</title>
             <style>
                 *{box-sizing:border-box}body{margin:0;padding:40px;font-family:Arial,sans-serif;color:#0f172a;background:#fff}
                 main{max-width:900px;margin:0 auto}h1{margin:0 0 8px;font-size:26px;color:#0e2a3f}p{margin:0 0 28px;color:#475569}
@@ -93,8 +102,8 @@ export function generatedFichaBlob(program, indicator) {
         </head>
         <body>
             <main>
-                <h1>Ficha técnica del indicador</h1>
-                <p>Seguimiento de Indicadores Sectoriales · Estado de Nayarit</p>
+                <h1>Resumen del indicador</h1>
+                <p><strong>Documento generado localmente. No sustituye la ficha técnica oficial de SIRA.</strong></p>
                 <table><tbody>${rows}</tbody></table>
             </main>
         </body>
@@ -110,4 +119,8 @@ export function fichaFileName(indicatorName, extension) {
         .slice(0, 70) || 'indicador';
 
     return `ficha-tecnica-${fileName}.${extension}`;
+}
+
+export function generatedFichaFileName(indicatorName) {
+    return fichaFileName(indicatorName, 'html').replace('ficha-tecnica-', 'resumen-no-oficial-');
 }

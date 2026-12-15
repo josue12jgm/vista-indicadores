@@ -29,6 +29,11 @@ typography:
     fontSize: "0.72rem"
     fontWeight: 680
     lineHeight: 1.4
+  icons:
+    fontFamily: "Material Symbols Outlined"
+    fontSize: "24px"
+    fontWeight: 400
+    lineHeight: 1
 rounded:
   sm: "6px"
   md: "10px"
@@ -94,6 +99,7 @@ El azul marino sostiene la identidad y las superficies inversas; el azul SIRA ex
 
 **Display Font:** Montserrat con fallback de sistema.  
 **Body Font:** Montserrat con fallback de sistema.
+**Icon Font:** Material Symbols Outlined (Google Fonts) únicamente para iconos funcionales; nunca sustituye texto de lectura.
 
 Montserrat es un compromiso de marca. La personalidad proviene de contraste de escala, pesos moderados y tracking controlado, no de mezclar familias.
 

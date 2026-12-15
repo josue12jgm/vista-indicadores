@@ -38,6 +38,11 @@ test('sirve y comprime los indicadores de la API local demostrativa', async t =>
     assert.match(page, /data-program-type="regionales">Regionales/);
     assert.match(page, /data-program-type="especiales">Especiales/);
     assert.match(page, /data-program-type="institucionales">Institucionales/);
+    assert.doesNotMatch(page, /Próximamente|nav-status/);
+    assert.equal(pageResponse.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(pageResponse.headers.get('x-frame-options'), 'DENY');
+    assert.equal(pageResponse.headers.get('x-powered-by'), null);
+    assert.match(pageResponse.headers.get('content-security-policy'), /frame-ancestors 'none'/);
     assert.doesNotMatch(page, /breadcrumb-progress/);
     assert.doesNotMatch(page, /id="breadcrumbs"|class="breadcrumbs"/);
     assert.equal((page.match(/class="identity-rule"/g) || []).length, 2);
@@ -49,10 +54,13 @@ test('sirve y comprime los indicadores de la API local demostrativa', async t =>
     const faviconResponse = await fetch(`http://127.0.0.1:${port}/assets/images/favicon.ico`);
     const favicon = new Uint8Array(await faviconResponse.arrayBuffer());
     assert.equal(faviconResponse.status, 200);
-    assert.match(faviconResponse.headers.get('content-type'), /image\/x-icon/);
+    assert.match(faviconResponse.headers.get('content-type'), /image\/(?:x-icon|vnd\.microsoft\.icon)/);
     assert.deepEqual([...favicon.slice(0, 4)], [0, 0, 1, 0]);
 
-    const indicatorsResponse = await fetch(`http://127.0.0.1:${port}/api/indicadores`, {
+    const legacyDemoResponse = await fetch(`http://127.0.0.1:${port}/api/indicadores`);
+    assert.equal(legacyDemoResponse.status, 404);
+
+    const indicatorsResponse = await fetch(`http://127.0.0.1:${port}/api/demo/indicadores`, {
         headers: { 'Accept-Encoding': 'gzip' }
     });
     assert.equal(indicatorsResponse.status, 200);

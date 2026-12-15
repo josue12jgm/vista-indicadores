@@ -1,12 +1,12 @@
-const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v5';
-const PROGRAM_CACHE_VERSION = 5;
+const PROGRAM_CACHE_KEY = 'sira:programs-with-indicators:v6';
+const PROGRAM_CACHE_VERSION = 6;
 const LEGACY_PROGRAM_CACHE_KEYS = [
     'sira:programs-with-indicators:v1',
     'sira:programs-with-indicators:v2',
     'sira:programs-with-indicators:v3',
-    'sira:programs-with-indicators:v4'
+    'sira:programs-with-indicators:v4',
+    'sira:programs-with-indicators:v5'
 ];
-const REQUIRED_PROGRAM_NUMBERS = Array.from({ length: 40 }, (_, index) => index + 1);
 export const PROGRAM_CACHE_MAX_AGE_MS = 60 * 60 * 1000;
 
 function defaultStorage() {
@@ -25,7 +25,6 @@ function validCachedPrograms(programs) {
     if (!Array.isArray(programs)) return false;
 
     const programKeys = new Set();
-    const sectorialNumbers = new Set();
     const validTypes = new Set(['sectoriales', 'regionales', 'especiales', 'institucionales']);
     const validPrograms = programs.every(program => {
         const isSectorial = program?.tipo === 'sectoriales';
@@ -44,6 +43,7 @@ function validCachedPrograms(programs) {
             || !Number.isInteger(program.numeroIndicadores)
             || program.numeroIndicadores < 0
             || (Object.hasOwn(program, 'indicatorsLoaded') && typeof program.indicatorsLoaded !== 'boolean')
+            || (program.indicatorsLoaded === true && program.numeroIndicadores > 0 && !Number.isFinite(program.indicatorsSavedAt))
             || typeof program.nombre !== 'string'
             || !program.nombre.trim()
             || (isSectorial && (typeof program.ejeRector !== 'string' || !program.ejeRector.trim()))
@@ -54,7 +54,6 @@ function validCachedPrograms(programs) {
         ) return false;
 
         programKeys.add(program.key);
-        if (isSectorial) sectorialNumbers.add(program.numero);
         const indicatorIds = new Set();
         return program.indicadores.every(indicator => {
             const id = typeof indicator?.id === 'string' ? indicator.id.trim() : '';
@@ -75,7 +74,26 @@ function validCachedPrograms(programs) {
             return true;
         });
     });
-    return validPrograms && REQUIRED_PROGRAM_NUMBERS.every(number => sectorialNumbers.has(number));
+    return programs.length > 0 && validPrograms;
+}
+
+function expireStaleIndicators(programs, now, maxAgeMs) {
+    return programs.map(program => {
+        const hasLoadedDetails = program.indicatorsLoaded === true && program.numeroIndicadores > 0;
+        const detailAge = now - program.indicatorsSavedAt;
+        if (
+            !hasLoadedDetails
+            || (Number.isFinite(program.indicatorsSavedAt) && detailAge >= 0 && detailAge <= maxAgeMs)
+        ) return program;
+
+        return {
+            ...program,
+            indicadores: [],
+            indicatorsLoaded: false,
+            indicatorLoadError: false,
+            indicatorsSavedAt: null
+        };
+    });
 }
 
 export function readProgramsCache(options = {}) {
@@ -90,10 +108,10 @@ export function readProgramsCache(options = {}) {
         if (!serialized) return null;
 
         const cached = JSON.parse(serialized);
-        const age = now - cached.savedAt;
+        const age = now - cached.catalogSavedAt;
         if (
             cached.version !== PROGRAM_CACHE_VERSION
-            || !Number.isFinite(cached.savedAt)
+            || !Number.isFinite(cached.catalogSavedAt)
             || age < 0
             || age > maxAgeMs
             || !validCachedPrograms(cached.programs)
@@ -103,8 +121,8 @@ export function readProgramsCache(options = {}) {
         }
 
         return {
-            programs: cached.programs,
-            savedAt: cached.savedAt
+            programs: expireStaleIndicators(cached.programs, now, maxAgeMs),
+            savedAt: cached.catalogSavedAt
         };
     } catch {
         try {
@@ -119,12 +137,13 @@ export function readProgramsCache(options = {}) {
 export function writeProgramsCache(programs, options = {}) {
     const storage = resolveStorage(options);
     const now = options.now ?? Date.now();
+    const catalogSavedAt = options.catalogSavedAt ?? now;
     if (!storage || !Array.isArray(programs)) return false;
 
     try {
         storage.setItem(PROGRAM_CACHE_KEY, JSON.stringify({
             version: PROGRAM_CACHE_VERSION,
-            savedAt: now,
+            catalogSavedAt,
             programs
         }));
         return true;

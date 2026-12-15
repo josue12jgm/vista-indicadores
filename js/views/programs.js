@@ -337,7 +337,7 @@ export function renderHomeView({
     const animationClass = animate ? 'fade-in' : '';
 
     return `
-        <h1 class="sr-only">Programas sectoriales</h1>
+        <h1 class="sr-only" tabindex="-1">Programas sectoriales</h1>
         <div class="drill-grid cols-large ${animationClass}" id="rector-selector" aria-label="Selecciona un eje rector">
             ${[...groups].map(([name, groupPrograms], index) => {
         const theme = getEjeTheme(themeByRector, name);
@@ -390,15 +390,16 @@ export function renderDirectProgramsView({ programs, programType, loadStatus, an
     if (!programs.length) {
         return `
             <section class="program-type-empty ${animationClass}" aria-labelledby="program-type-empty-heading">
-                <h1 id="program-type-empty-heading">${escapeHtml(label[0].toUpperCase() + label.slice(1))}</h1>
-                <p>La fuente de datos aún no publica ${escapeHtml(label)}. Esta sección quedará disponible cuando se incorpore su catálogo.</p>
+                <h1 id="program-type-empty-heading" tabindex="-1">${escapeHtml(label[0].toUpperCase() + label.slice(1))}</h1>
+                <strong class="upcoming-label">Próximamente</strong>
+                <p>La fuente oficial aún no publica ${escapeHtml(label)}. Esta sección quedará disponible cuando se incorpore su catálogo.</p>
             </section>`;
     }
 
     return `
         <section class="direct-program-directory ${animationClass}" aria-labelledby="direct-program-heading">
             <div class="direct-program-heading">
-                <h1 id="direct-program-heading">${escapeHtml(label[0].toUpperCase() + label.slice(1))}</h1>
+                <h1 id="direct-program-heading" tabindex="-1">${escapeHtml(label[0].toUpperCase() + label.slice(1))}</h1>
                 <p>Selecciona un programa para consultar sus indicadores.</p>
             </div>
             <div class="program-grid">

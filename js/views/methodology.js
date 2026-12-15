@@ -55,6 +55,7 @@ export function renderMethodologyView(animate = true) {
                     <span>Resultado: 80</span>
                     <span class="methodology-example-result">Cumplimiento: 80.0%</span>
                 </div>
+                <p class="methodology-note">Cuando la meta anual es negativa, el cálculo usa la distancia direccional respecto de la meta para conservar el sentido ascendente o descendente.</p>
             </section>
 
             <section class="methodology-section" aria-labelledby="target-progress-heading">
@@ -97,7 +98,7 @@ export function renderMethodologyView(animate = true) {
                 <ul>
                     <li>Se utiliza el último periodo que tenga un resultado reportado.</li>
                     <li>Los porcentajes se presentan con un decimal y se limitan al intervalo de 0% a 150%.</li>
-                    <li>El avance mostrado en la tarjeta de cada programa corresponde al promedio aritmético del avance hacia la Meta 2027 de sus indicadores.</li>
+                    <li>Las tarjetas de programa muestran conteos. El avance hacia la Meta 2027 se presenta por indicador.</li>
                     <li>El cero es un resultado válido. Si una meta anual es cero, solo la coincidencia con un resultado cero equivale a 100%.</li>
                     <li>En indicadores descendentes, un resultado cero con una meta distinta de cero se representa como 150%.</li>
                     <li>Si faltan datos indispensables o no existe un rango calculable, el avance se muestra sin dato.</li>

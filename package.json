@@ -2,20 +2,22 @@
   "name": "vista-indicadores",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "npm@11.6.2",
   "type": "module",
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node --test",
-    "check": "node --check js/app.js && node --check js/api.js && node --check js/catalog.js && node --check js/config.js && node --check js/data.js && node --check js/state.js && node --check js/components/annualChart.js && node --check js/components/historicChart.js && node --check js/controllers/indicatorController.js && node --check js/controllers/reportController.js && node --check js/services/downloadService.js && node --check js/services/fichaService.js && node --check js/services/programCache.js && node --check js/services/reportPackageService.js && node --check js/views/home.js && node --check js/views/indicators.js && node --check js/views/methodology.js && node --check js/views/programs.js && node --check js/views/reports.js && node --check js/views/sidebar.js && node --check js/utils/csv.js && node --check js/utils/motion.js && node --check js/utils/reportPackages.js && node --check server/app.js && node --check server/index.js && node --test"
+    "test:coverage": "node --test --experimental-test-coverage",
+    "check": "node --check js/app.js && node --check js/api.js && node --check js/catalog.js && node --check js/config.js && node --check js/data.js && node --check js/state.js && node --check js/components/annualChart.js && node --check js/components/historicChart.js && node --check js/controllers/indicatorController.js && node --check js/controllers/reportController.js && node --check js/services/downloadService.js && node --check js/services/fichaService.js && node --check js/services/programCache.js && node --check js/services/reportPackageService.js && node --check js/views/home.js && node --check js/views/indicators.js && node --check js/views/methodology.js && node --check js/views/programs.js && node --check js/views/reports.js && node --check js/views/sidebar.js && node --check js/utils/collections.js && node --check js/utils/colorTheme.js && node --check js/utils/csv.js && node --check js/utils/format.js && node --check js/utils/indicatorMetrics.js && node --check js/utils/motion.js && node --check js/utils/reportPackages.js && node --check js/utils/theme.js && node --check server/app.js && node --check server/index.js && node --check server/routes/consulta.routes.js && node --check server/routes/indicadores.routes.js && node --check server/routes/programas.routes.js && node --check server/services/programRepository.js && node --test"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "chart.js": "4.5.1",
-    "compression": "^1.8.1",
-    "express": "^4.19.2",
+    "compression": "^1.8.2",
+    "express": "^5.3.0",
     "jszip": "^3.10.1"
   }
 }
