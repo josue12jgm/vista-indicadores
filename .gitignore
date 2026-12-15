@@ -1,8 +1,18 @@
+# Dependencias (se regeneran con npm ci)
 node_modules/
+
+# Configuración local y secretos
 .env
+.env.*
+!.env.example
+
+# Registros de npm
 npm-debug.log*
+
+# Herramientas locales (no forman parte del proyecto)
 .agents/
 .taste-skill/
+.impeccable/
 
 # OS
 Thumbs.db
