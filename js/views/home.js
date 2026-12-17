@@ -21,10 +21,9 @@ const programTypes = [
     }
 ];
 
-function renderProgramTypeLink(type, index) {
+function renderProgramTypeLink(type) {
     return `
         <a class="home-program-link" href="/${type.id}" data-action="select-program-type" data-program-type="${type.id}">
-            <span class="home-program-index" aria-hidden="true">0${index + 1}</span>
             <span class="home-program-link-copy">
                 <strong>${type.title}</strong>
                 <span>${type.description}</span>
@@ -44,62 +43,23 @@ export function renderLandingView(animate = true) {
                 <div class="home-introduction">
                     <h1 id="home-landing-title" tabindex="-1"><span class="home-period">Nayarit · 2021–2027</span>Seguimiento y evaluación del desarrollo estatal</h1>
                     <p class="home-lead">Consulta metas, resultados e históricos de los programas publicados por la fuente oficial.</p>
-                    <div class="home-actions">
-                        <a class="action-button action-button--primary home-primary-action" href="#consulta-indicadores">Consultar indicadores</a>
-                        <a class="home-text-link" href="/metodologia" data-action="select-section" data-section="metodologia">Ver metodología</a>
-                    </div>
-                    <p class="home-proof">Información pública organizada por eje, programa e indicador.</p>
                 </div>
 
-                <div class="home-product-visual" role="img" aria-label="Vista de SIRA con programas organizados para consultar sus indicadores">
-                    <div class="home-product-window">
-                        <div class="home-product-toolbar">
-                            <span class="home-product-mark">SIRA</span>
-                            <span>Programas sectoriales</span>
-                        </div>
-                        <div class="home-product-body">
-                            <div class="home-product-sidebar" aria-hidden="true">
-                                <span class="is-active"></span>
-                                <span></span>
-                                <span></span>
-                                <span></span>
-                            </div>
-                            <div class="home-product-content">
-                                <div class="home-product-route">Eje rector <span aria-hidden="true">/</span> Programa</div>
-                                <strong>Seguimiento por programa</strong>
-                                <div class="home-product-list">
-                                    <span><b>02</b> Transparencia y rendición de cuentas</span>
-                                    <span><b>19</b> Atención a la salud pública</span>
-                                    <span><b>27</b> Medio ambiente sostenible</span>
-                                </div>
-                            </div>
-                        </div>
+                <div class="home-program-directory" aria-labelledby="home-program-directory-title">
+                    <div class="home-program-directory-heading">
+                        <h2 id="home-program-directory-title">Consulta de indicadores</h2>
                     </div>
-                    <div class="home-result-card">
-                        <span>Plan Estatal</span>
-                        <strong>Catálogo oficial</strong>
-                        <small>1 ruta disponible · 3 próximas</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="home-program-access" id="consulta-indicadores" aria-labelledby="home-program-access-title">
-                <div class="home-section-heading">
-                    <h2 id="home-program-access-title">Consulta de indicadores</h2>
-                    <p>Elige la estructura que necesitas. Cada ruta conserva el contexto del programa hasta sus datos y descargas.</p>
-                </div>
-                <div class="home-program-directory">
                     <div class="home-program-links">
                         ${programTypes.map(renderProgramTypeLink).join('')}
                     </div>
                 </div>
             </div>
 
-            <div class="home-capabilities" aria-labelledby="home-capabilities-title" data-motion-reveal data-moment="line-carries-colour">
+            <div class="home-capabilities" aria-labelledby="home-capabilities-title">
                 <div class="home-capabilities-copy">
                     <h2 id="home-capabilities-title">De la meta al resultado</h2>
                     <p>Cada ficha reúne el dato programado, el resultado observado y su recorrido hacia la Meta 2027.</p>
-                    <a class="home-text-link" href="/sectoriales" data-action="select-program-type" data-program-type="sectoriales">Consultar programas sectoriales</a>
+                    <a class="home-text-link" href="/metodologia" data-action="select-section" data-section="metodologia">Ver metodología</a>
                 </div>
                 <div class="home-capability-visual" role="img" aria-label="Comparación de meta programada y resultado observado a través del tiempo">
                     <div class="home-chart-legend">

@@ -10,9 +10,9 @@ El frontend utiliza HTML, CSS y JavaScript nativo. Express sirve la aplicación,
 - Portada institucional con accesos directos a los cuatro tipos de programa.
 - Clasificación de los sectoriales por Ejes Rectores y Ejes Generales.
 - Consulta de indicadores por programa.
-- Comparación anual entre meta programada y resultado observado.
+- Resumen técnico por periodo con meta programada, resultado observado y cumplimiento anual.
 - Seguimiento del avance hacia Meta 2027.
-- Visualización del histórico de cada indicador.
+- Gráfica histórica única por indicador, con metas en barras y resultados en línea.
 - Semáforo de cumplimiento anual.
 - Descarga de fichas técnicas e históricos CSV.
 - Generación de paquetes ZIP por programa.
@@ -345,6 +345,8 @@ Las tarjetas de Programas, Ejes Rectores y Ejes Generales muestran conteos. El a
 
 En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utiliza `avanceMeta`. Al abrir el resumen técnico de un indicador y seleccionar un periodo histórico, el cumplimiento anual y el semáforo se recalculan para ese año con su valor programado y su resultado observado.
 
+Toda la fila abre el detalle con un solo clic; el botón del nombre también funciona con Enter o espacio. La tabla conserva desplazamiento vertical y encabezados visibles al desplegar una ficha. La gráfica se adapta al ancho disponible sin scroll propio. Cambiar el periodo solo actualiza los KPI, sin recrear la gráfica ni repetir la consulta de datos. La fecha de reporte se conserva en el modelo y la caché, pero no se muestra en la tabla.
+
 ## Archivos principales
 
 | Archivo | Responsabilidad |
@@ -355,8 +357,8 @@ En la tabla principal de Indicadores, la barra de la columna **Meta 2027** utili
 | `js/catalog.js` | Conserva el respaldo local de la jerarquía institucional y alimenta la API demostrativa. |
 | `js/state.js` | Administra el estado y convierte la navegación entre rutas internas y parámetros de URL. |
 | `js/utils/indicatorMetrics.js` | Calcula avances, valores efectivos y semáforo. |
-| `js/components/annualChart.js` | Configura la comparación anual con barras horizontales de Chart.js. |
-| `js/views/indicators.js` | Presenta la tabla, los KPI y las gráficas de indicadores. |
+| `js/components/historicChart.js` | Configura la gráfica histórica con barras de metas y línea de resultados por eje rector. |
+| `js/views/indicators.js` | Presenta la tabla, los KPI por periodo y la gráfica histórica de indicadores. |
 | `js/utils/collections.js` | Agrupa programas e indicadores para las vistas. |
 | `js/services/fichaService.js` | Descarga fichas oficiales o genera una alternativa local. |
 | `js/services/reportPackageService.js` | Genera paquetes con las fichas oficiales descargadas correctamente o los históricos CSV. |

@@ -105,14 +105,13 @@ export function annualSelection(indicator, selectedYear) {
         ? { anio: 'Actual', programado: indicator.metaAnual, resultado: indicator.resultadoAnual }
         : null;
     const point = rows.find(row => row.anio === effectiveYear) || latestReported || rows.at(-1) || fallbackPoint;
-    const previous = point ? previousResult(indicator, point.anio) : null;
     const progress = point
         ? calculateExerciseProgress(indicator.sentido, point.programado, point.resultado)
         : null;
     const normalizedProgress = progress === null ? null : Math.max(0, Math.min(progress, 150));
     const status = rows.length ? statusFromProgress(normalizedProgress) : indicator.semaforo;
 
-    return { rows, point, previous, progress: normalizedProgress, status };
+    return { rows, point, progress: normalizedProgress, status };
 }
 
 export function renderAnnualKpis(indicator, selectedYear) {
@@ -125,51 +124,6 @@ export function renderAnnualKpis(indicator, selectedYear) {
         ${renderKpi('Resultado observado', formatIndicatorValue(point?.resultado, indicator), statusColor)}
         ${renderKpi('Cumplimiento anual', formatProgress(progress), statusColor)}
         ${renderKpi('Estado', statusLabel(status), statusColor, `status status-${status}`)}`;
-}
-
-function previousResult(indicator, year) {
-    const history = indicator.historico || [];
-    const index = history.findIndex(point => point.anio === year);
-    if (index <= 0) return indicator.lineaBase;
-    for (let previousIndex = index - 1; previousIndex >= 0; previousIndex -= 1) {
-        if (Number.isFinite(history[previousIndex]?.resultado)) {
-            return history[previousIndex].resultado;
-        }
-    }
-    return indicator.lineaBase;
-}
-
-export function renderAnnualChart(indicator, selectedYear) {
-    if (!indicator.historico?.length) {
-        return '<div class="chart-heading">Sin histórico disponible</div>';
-    }
-
-    const { rows, point, previous } = annualSelection(indicator, selectedYear);
-    if (!point) return '<div class="chart-heading">Sin comparación anual disponible</div>';
-
-    const values = [previous, point.programado, point.resultado].filter(Number.isFinite);
-    if (!values.length) return '<div class="chart-heading">Sin comparación anual disponible</div>';
-    const accessibleLabel = `Comparación anual - ${indicator.nombre}: resultado anterior ${formatIndicatorValue(previous, indicator)}, meta programada ${formatIndicatorValue(point.programado, indicator)} y resultado observado ${formatIndicatorValue(point.resultado, indicator)}`;
-
-    return `
-        <div class="chart-head-row">
-            <div class="chart-heading">Comparación anual - ${escapeHtml(indicator.nombre)}</div>
-            <label class="year-select">
-                <span>Año</span>
-                <select data-action="annual-year" data-id="${escapeHtml(indicator.id)}">
-                    ${renderAnnualYearOptions(rows, point.anio)}
-                </select>
-            </label>
-        </div>
-        <div class="annual-chart">
-            <div class="year-card">
-                <div class="annual-chart-canvas">
-                    <canvas data-annual-chart="${escapeHtml(indicator.id)}" role="img" aria-label="${escapeHtml(accessibleLabel)}">
-                        ${escapeHtml(accessibleLabel)}.
-                    </canvas>
-                </div>
-            </div>
-        </div>`;
 }
 
 export function historicChartRows(indicator) {
@@ -205,20 +159,18 @@ export function renderHistoricChart(indicator) {
                 <canvas data-history-chart="${escapeHtml(indicator.id)}" role="img" aria-label="${escapeHtml(accessibleLabel)}">
                     ${escapeHtml(accessibleLabel)}. Los datos también están disponibles para descarga en CSV.
                 </canvas>
-                <table class="sr-only">
-                    <caption>Datos de la serie histórica de ${escapeHtml(indicator.nombre)}</caption>
-                    <thead><tr><th scope="col">Año</th><th scope="col">Meta programada</th><th scope="col">Resultado</th></tr></thead>
-                    <tbody>${rows.map(row => `<tr><th scope="row">${escapeHtml(row.year)}</th><td>${escapeHtml(formatValue(row.programmed))}</td><td>${escapeHtml(formatValue(row.result))}</td></tr>`).join('')}</tbody>
-                </table>
+                <div class="sr-only">
+                    <table>
+                        <caption>Datos de la serie histórica de ${escapeHtml(indicator.nombre)}</caption>
+                        <thead><tr><th scope="col">Año</th><th scope="col">Meta programada</th><th scope="col">Resultado</th></tr></thead>
+                        <tbody>${rows.map(row => `<tr><th scope="row">${escapeHtml(row.year)}</th><td>${escapeHtml(formatValue(row.programmed))}</td><td>${escapeHtml(formatValue(row.result))}</td></tr>`).join('')}</tbody>
+                    </table>
+                </div>
             </div>
         </div>`;
 }
 
-function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
-    const chart = chartMode === 'annual'
-        ? renderAnnualChart(indicator, selectedYear)
-        : renderHistoricChart(indicator);
-
+function renderIndicatorDetail(indicator, selectedYear) {
     return `
         <tr class="ficha-row ficha-outer open" id="ficha-${escapeHtml(indicator.id)}">
             <td colspan="3" class="ficha-cell">
@@ -266,11 +218,7 @@ function renderIndicatorDetail(indicator, { chartMode, selectedYear }) {
                             </div>
                         </div>
                         <div class="ficha-chart-box">
-                            <div class="chart-toolbar" aria-label="Tipo de gráfica">
-                                <button type="button" class="${chartMode === 'historic' ? 'active' : ''}" data-action="chart-mode" data-id="${escapeHtml(indicator.id)}" data-mode="historic" aria-pressed="${chartMode === 'historic'}">Histórico</button>
-                                <button type="button" class="${chartMode === 'annual' ? 'active' : ''}" data-action="chart-mode" data-id="${escapeHtml(indicator.id)}" data-mode="annual" aria-pressed="${chartMode === 'annual'}">Anual</button>
-                            </div>
-                            <div class="chart-body">${chart}</div>
+                            <div class="chart-body">${renderHistoricChart(indicator)}</div>
                         </div>
                     </div>
                 </div>
@@ -289,12 +237,8 @@ function renderIndicatorRow(indicator, context) {
     const latestAcronym = latestResult != null && indicator.siglas
         ? `<span class="ind-sigla" style="color:${color}">${escapeHtml(String(indicator.siglas).trim())}</span>`
         : '';
-    const reportDate = latestReport?.fechaReporte
-        ? `<small class="report-date">Reporte: ${escapeHtml(latestReport.fechaReporte)}</small>`
-        : '';
-
     return `
-        <tr class="ind-row ${isOpen ? 'active' : ''}" id="row-${escapeHtml(indicator.id)}">
+        <tr class="ind-row ${isOpen ? 'active' : ''}" id="row-${escapeHtml(indicator.id)}" data-action="toggle-ficha" data-id="${escapeHtml(indicator.id)}">
             <td class="ind-name"><button type="button" class="indicator-row-toggle" data-action="toggle-ficha"
                 data-id="${escapeHtml(indicator.id)}" aria-expanded="${isOpen}" ${isOpen ? `aria-controls="ficha-${escapeHtml(indicator.id)}"` : ''}>
                 <span class="indicator-title">${escapeHtml(indicator.nombre)}</span>
@@ -303,7 +247,6 @@ function renderIndicatorRow(indicator, context) {
                 <div class="latest-report-cell">
                     <span class="period-chip">${escapeHtml(latestYear)}</span>
                     <strong style="color:${latestResult != null ? color : 'inherit'}">${escapeHtml(formatValue(latestResult))}${latestAcronym}</strong>
-                    ${reportDate}
                 </div>
             </td>
             <td>
@@ -313,10 +256,7 @@ function renderIndicatorRow(indicator, context) {
                 </div>
             </td>
         </tr>
-        ${isOpen ? renderIndicatorDetail(indicator, {
-        chartMode: context.chartModes[indicator.id] || 'historic',
-        selectedYear: context.annualYears[indicator.id]
-    }) : ''}`;
+        ${isOpen ? renderIndicatorDetail(indicator, context.annualYears[indicator.id]) : ''}`;
 }
 
 function renderIndicatorRows(indicators, context) {
@@ -346,14 +286,13 @@ export function renderIndicatorsView({
     themeStyle,
     loadStatus,
     expandedIndicatorId,
-    chartModes,
-    annualYears,
+    annualYears = {},
     errorMessage,
     animate = true
 }) {
     const indicators = program.indicadores || [];
     const animationClass = animate ? 'fade-in' : 'no-enter-animation';
-    const context = { loadStatus, expandedIndicatorId, chartModes, annualYears, errorMessage };
+    const context = { loadStatus, expandedIndicatorId, annualYears, errorMessage };
 
     return `
         ${pickerMarkup}
@@ -365,7 +304,7 @@ export function renderIndicatorsView({
         </div>
         <section class="program-panel ${animationClass}" style="${themeStyle}" aria-labelledby="program-title-${escapeHtml(program.numero)}">
             ${program.indicatorLoadWarning ? `<p class="data-notice is-error" role="status">${escapeHtml(program.indicatorLoadWarning)} Los demás indicadores se muestran normalmente.</p>` : ''}
-            <div class="table-wrap">
+            <div class="table-wrap" role="region" aria-label="Tabla de indicadores" tabindex="0">
                 <table class="indicator-table">
                     <caption class="sr-only">Indicadores del programa ${escapeHtml(program.numero)}</caption>
                     <colgroup>

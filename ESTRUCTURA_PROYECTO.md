@@ -33,7 +33,6 @@ vista indicadores/
 │   ├── data.js
 │   ├── state.js
 │   ├── components/
-│   │   ├── annualChart.js
 │   │   └── historicChart.js
 │   ├── controllers/
 │   │   ├── indicatorController.js
@@ -92,7 +91,6 @@ vista indicadores/
 | `js/config.js` | Define la ruta base relativa consumida por el navegador. |
 | `js/state.js` | Crea el estado principal, restaura rutas y administra la expansión contextual del sidebar. |
 | `js/data.js` | Contiene la fuente demostrativa utilizada por la API incluida en este repositorio. |
-| `js/components/annualChart.js` | Administra la gráfica horizontal de comparación anual en Chart.js. |
 | `js/components/historicChart.js` | Administra el montaje, actualización y destrucción de la gráfica histórica en Chart.js. |
 | `js/controllers/indicatorController.js` | Coordina las descargas individuales, la alerta de ficha ausente y los históricos CSV. |
 | `js/controllers/reportController.js` | Coordina el estado y las interacciones de los paquetes ZIP. |
@@ -200,8 +198,8 @@ Sectoriales
         └── Programa → Indicadores
             └── Indicador
                 └── Ficha técnica
-                    ├── Comparación anual
-                    └── Histórico
+                    ├── Resumen técnico por periodo
+                    └── Gráfica histórica
 ```
 
 El historial del navegador se sincroniza mediante `pushState`, `replaceState` y el evento `popstate`. Las rutas canónicas conservan tipo, programa e indicador. La selección intermedia de Rector y Eje General permanece en el estado de la sesión, pero no forma parte de la URL.
@@ -245,7 +243,6 @@ La interfaz ya no contiene buscador ni tarjetas de resumen global.
     selectedProgramId: null,
     expandedProgramRector: null,
     expandedIndicatorId: null,
-    fichaChartModes: {},
     fichaAnnualYears: {},
     filteredPrograms: [],
     expandedSidebarRectors: Set,
@@ -360,8 +357,7 @@ La aplicación utiliza delegación de eventos mediante atributos `data-action`.
 | `select-program` | Activa Indicadores, abre el programa y revela su ruta en el sidebar. |
 | `select-program-picker` | Cambia el programa mostrado en Indicadores o Descargas. |
 | `toggle-ficha` | Abre o cierra la ficha de un indicador. |
-| `chart-mode` | Alterna entre gráfica anual e histórica. |
-| `annual-year` | Cambia el ejercicio mostrado en la comparación anual. |
+| `annual-year` | Cambia el periodo de los KPI sin reconstruir la gráfica histórica ni consultar de nuevo la API. |
 | `download-ficha` | Descarga la ficha oficial; si la API no proporciona URL, muestra una alerta, y si la URL falla genera una alternativa local. |
 | `close-missing-ficha-alert` | Cierra la alerta de ficha ausente y devuelve el foco al botón de descarga. |
 | `download-history-csv` | Descarga Año, Programado y Resultado del histórico en un CSV UTF-16LE compatible con Excel. |
@@ -371,7 +367,9 @@ La aplicación utiliza delegación de eventos mediante atributos `data-action`.
 | `toggle-sidebar-compact` | Reduce o expande el ancho del sidebar en escritorio. |
 | `close-sidebar` | Cierra el drawer lateral en pantallas pequeñas. |
 
-La tecla `Escape` cierra el drawer móvil. Las filas de indicadores también responden a `Enter` y barra espaciadora. Las pestañas de Eje General responden a las flechas izquierda/derecha y a `Home`/`End` según el patrón ARIA de tabs.
+La tecla `Escape` cierra el drawer móvil. Toda la fila de un indicador responde a un clic; su botón de nombre permite abrir y cerrar el detalle con `Enter` y barra espaciadora. El contenedor de la tabla es enfocable y mantiene scroll vertical con encabezados fijos. Al abrir una ficha se revela dentro de ese contenedor; al cerrarla se recupera el foco del nombre. Las pestañas de Eje General responden a las flechas izquierda/derecha y a `Home`/`End` según el patrón ARIA de tabs.
+
+Cada detalle incluye únicamente la gráfica histórica: metas programadas en barras naranjas y resultados en una línea con el color del eje rector. El selector de periodo recalcula solo los KPI. El canvas es fluido y su tabla alternativa de datos se aloja dentro de un contenedor `.sr-only`, para conservar la accesibilidad sin aumentar el tamaño desplazable del detalle. La fecha de reporte permanece en el modelo, pero no se renderiza en la tabla principal.
 
 ## Organización visual
 

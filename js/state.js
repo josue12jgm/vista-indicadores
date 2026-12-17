@@ -44,7 +44,6 @@ export function createAppState(programs) {
         selectedProgramId: null,
         expandedProgramRector: null,
         expandedIndicatorId: null,
-        fichaChartModes: {},
         fichaAnnualYears: {},
         filteredPrograms: [...programs],
         expandedSidebarRectors: new Set(),

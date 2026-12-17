@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     annualSelection,
-    renderAnnualChart,
     renderAnnualKpis,
     renderHistoricChart,
     renderIndicatorsView
@@ -59,7 +58,8 @@ test('la portada presenta los cuatro accesos y el propósito institucional', () 
     assert.match(html, /Seguimiento y evaluación del desarrollo estatal/);
     assert.match(html, /Nayarit · 2021–2027/);
     assert.match(html, /Consulta de indicadores/);
-    assert.equal((html.match(/data-action="select-program-type"/g) || []).length, 5);
+    assert.equal((html.match(/class="home-program-directory"/g) || []).length, 1);
+    assert.equal((html.match(/data-action="select-program-type"/g) || []).length, 4);
     assert.match(html, /href="\/sectoriales"/);
     assert.match(html, /href="\/regionales"/);
     assert.match(html, /href="\/especiales"/);
@@ -67,6 +67,8 @@ test('la portada presenta los cuatro accesos y el propósito institucional', () 
     assert.match(html, /Evolución histórica/);
     assert.match(html, /Avance de metas/);
     assert.match(html, /Descarga de información/);
+    assert.match(html, /home-capabilities-copy[\s\S]*href="\/metodologia"[\s\S]*Ver metodología/);
+    assert.doesNotMatch(html, /home-product-window|Consultar indicadores|Consultar programas sectoriales/);
     assert.doesNotMatch(html, /Próximamente|upcoming-label/);
 });
 
@@ -91,7 +93,6 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
         themeStyle: '--theme-color:#000',
         loadStatus: 'loaded',
         expandedIndicatorId: 'ind-1',
-        chartModes: { 'ind-1': 'annual' },
         annualYears: { 'ind-1': 2024 },
         animate: false
     });
@@ -125,13 +126,12 @@ test('la vista de indicadores incorpora siglas y estado de ficha sin acceder al 
     assert.ok(html.indexOf('Objetivo específico') < html.indexOf('Descripción'));
     assert.ok(html.indexOf('Dependencia responsable') < html.indexOf('Responsable del reporte'));
     assert.ok(html.indexOf('Responsable del reporte') < html.indexOf('Descargar ficha técnica'));
-    assert.match(html, /aria-pressed="true">Anual/);
-    assert.match(html, /data-annual-chart="ind-1"/);
-    assert.match(html, /resultado anterior/i);
+    assert.match(html, /data-history-chart="ind-1"/);
+    assert.doesNotMatch(html, /data-annual-chart|data-action="chart-mode"|chart-toolbar/);
     assert.doesNotMatch(html, /class="annual-metrics"/);
     assert.doesNotMatch(html, /target-rail/);
-    assert.equal((html.match(/data-action="annual-year"/g) || []).length, 2);
-    assert.equal((html.match(/value="2024" selected/g) || []).length, 2);
+    assert.equal((html.match(/data-action="annual-year"/g) || []).length, 1);
+    assert.equal((html.match(/value="2024" selected/g) || []).length, 1);
 });
 
 test('la gráfica histórica incluye el nombre del indicador en su título', () => {
@@ -139,17 +139,51 @@ test('la gráfica histórica incluye el nombre del indicador en su título', () 
 
     assert.match(html, /Serie histórica - Indicador de prueba/);
     assert.match(html, /aria-label="Serie histórica - Indicador de prueba:/);
+    assert.match(html, /<caption>Datos de la serie histórica de Indicador de prueba<\/caption>/);
+    assert.match(html, /<div class="sr-only">\s*<table>/);
+    assert.doesNotMatch(html, /<table class="sr-only">/);
+    assert.match(html, /data-action="download-history-csv"/);
 });
 
-test('la comparación anual incluye el nombre del indicador en su título', () => {
-    const html = renderAnnualChart(program.indicadores[0], 2024);
+test('la fila permite abrir el detalle desde cualquier celda y conserva el botón accesible', () => {
+    const html = renderIndicatorsView({ program, loadStatus: 'loaded', pickerMarkup: '', themeStyle: '' });
 
-    assert.match(html, /Comparación anual - Indicador de prueba/);
-    assert.match(html, /aria-label="Comparación anual - Indicador de prueba:/);
-    assert.doesNotMatch(html, /annual-chart-direction/);
+    assert.match(html, /<tr class="ind-row " id="row-ind-1" data-action="toggle-ficha" data-id="ind-1">/);
+    assert.match(html, /<button type="button" class="indicator-row-toggle" data-action="toggle-ficha"\s+data-id="ind-1" aria-expanded="false"/);
+    assert.match(html, /class="table-wrap" role="region" aria-label="Tabla de indicadores" tabindex="0"/);
+    assert.doesNotMatch(html, /role="button"|data-history-chart/);
 });
 
-test('la comparación anual usa el último resultado previo disponible', () => {
+test('la tabla oculta la fecha de reporte sin perder el último año ni su valor', () => {
+    const indicator = {
+        ...program.indicadores[0],
+        historico: [
+            { anio: 2021, resultado: 5, tipo: 'base', fechaReporte: '2026-07-18' },
+            { anio: 2024, programado: 8, resultado: 7, fechaReporte: '2026-07-20' }
+        ]
+    };
+    const html = renderIndicatorsView({
+        program: { ...program, indicadores: [indicator] },
+        loadStatus: 'loaded',
+        expandedIndicatorId: indicator.id,
+        pickerMarkup: '',
+        themeStyle: ''
+    });
+
+    assert.match(html, /period-chip">2024<\/span>/);
+    assert.match(html, /<strong[^>]*>7<span class="ind-sigla"/);
+    assert.doesNotMatch(html, /report-date|Reporte:|2026-07-18|2026-07-20/);
+    assert.equal(indicator.historico[1].fechaReporte, '2026-07-20');
+});
+
+test('la histórica maneja datos vacíos sin crear un canvas', () => {
+    const html = renderHistoricChart({ ...program.indicadores[0], historico: [] });
+
+    assert.match(html, /Sin histórico disponible/);
+    assert.doesNotMatch(html, /<canvas/);
+});
+
+test('el resumen por periodo conserva sus valores y excluye ejercicios sin resultado', () => {
     const indicator = {
         ...program.indicadores[0],
         lineaBase: 5,
@@ -161,7 +195,15 @@ test('la comparación anual usa el último resultado previo disponible', () => {
         ]
     };
 
-    assert.equal(annualSelection(indicator, 2024).previous, 7);
+    const selection = annualSelection(indicator, 2022);
+    assert.equal(selection.point.resultado, 7);
+    assert.equal(selection.progress, 87.5);
+    assert.equal(selection.status, 'yellow');
+    assert.deepEqual(selection.rows.map(point => point.anio), [2022, 2024]);
+    assert.equal(annualSelection(indicator).point.anio, 2024);
+    const kpis = renderAnnualKpis(indicator, 2022);
+    assert.match(kpis, /value="2022" selected/);
+    assert.match(kpis, /87\.5%/);
 });
 
 test('separa la línea base del resultado anual en tabla y KPI', () => {
@@ -189,7 +231,6 @@ test('separa la línea base del resultado anual en tabla y KPI', () => {
         themeStyle: '--theme-color:#000',
         loadStatus: 'loaded',
         expandedIndicatorId: baselineIndicator.id,
-        chartModes: { [baselineIndicator.id]: 'annual' },
         annualYears: {},
         animate: false
     });
@@ -224,7 +265,6 @@ test('la interfaz separa miles sin aplicar agrupación a los años', () => {
         themeStyle: '--theme-color:#000',
         loadStatus: 'loaded',
         expandedIndicatorId: 'ind-1',
-        chartModes: { 'ind-1': 'annual' },
         annualYears: { 'ind-1': 2024 },
         animate: false
     });
@@ -247,7 +287,6 @@ test('la ficha muestra una dependencia no especificada cuando la API entrega nul
         themeStyle: '--theme-color:#000',
         loadStatus: 'loaded',
         expandedIndicatorId: 'ind-1',
-        chartModes: {},
         annualYears: {},
         animate: false
     });
@@ -264,7 +303,6 @@ test('el error de indicadores conserva el motivo y ofrece reintento', () => {
         loadStatus: 'error',
         errorMessage: 'Servicio <temporalmente> no disponible',
         expandedIndicatorId: null,
-        chartModes: {},
         annualYears: {},
         animate: false
     });

@@ -16,7 +16,7 @@ export function createHistoricChart() {
         if (!canvas) return;
 
         if (typeof window.Chart !== 'function') {
-            canvas.parentElement.innerHTML = '<div class="chart-heading">No fue posible cargar la gráfica histórica.</div>';
+            canvas.outerHTML = '<div class="chart-heading">No fue posible cargar la gráfica histórica.</div>';
             return;
         }
 
@@ -27,12 +27,13 @@ export function createHistoricChart() {
         const cssColor = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
         const themeColor = cssColor('--theme-color', '#1A87BA');
         const textColor = cssColor('--text-secondary', '#425464');
-        const gridColor = cssColor('--border-light', '#F1F5F9');
+        const gridColor = cssColor('--border', '#E2E8F0');
         const borderColor = cssColor('--border', '#E2E8F0');
         const targetColor = cssColor('--chart-target', '#E66023');
         const targetSoftColor = cssColor('--chart-target-soft', '#F2A17A');
         const gray = cssColor('--sem-gray', '#64748B');
         const pointBorderColor = cssColor('--chart-point-border', '#FFFFFF');
+        const fontFamily = styles.fontFamily || 'Montserrat, sans-serif';
         const axisUnit = typeof indicator.unidad === 'string' ? indicator.unidad.trim() : '';
         const tooltipUnit = typeof indicator.siglas === 'string' && indicator.siglas.trim()
             ? indicator.siglas.trim()
@@ -100,10 +101,12 @@ export function createHistoricChart() {
                                     }
                                     : label
                             )),
-                            font: { family: 'Montserrat', size: 11, weight: '700' }
+                            font: { family: fontFamily, size: 12, weight: '650' }
                         }
                     },
                     tooltip: {
+                        titleFont: { family: fontFamily, size: 12, weight: '650' },
+                        bodyFont: { family: fontFamily, size: 12 },
                         callbacks: {
                             label: context => {
                                 const value = formatNumber(context.parsed.y) ?? '—';
@@ -118,8 +121,9 @@ export function createHistoricChart() {
                         border: { color: borderColor },
                         ticks: {
                             color: textColor,
+                            autoSkip: true,
                             maxRotation: 0,
-                            font: { family: 'Montserrat', size: 11, weight: '700' }
+                            font: { family: fontFamily, size: 11, weight: '600' }
                         }
                     },
                     y: {
@@ -131,12 +135,12 @@ export function createHistoricChart() {
                             display: Boolean(axisUnit),
                             text: axisUnit,
                             color: textColor,
-                            font: { family: 'Montserrat', size: 11, weight: '700' }
+                            font: { family: fontFamily, size: 11, weight: '600' }
                         },
                         ticks: {
                             color: textColor,
                             callback: value => formatNumber(value),
-                            font: { family: 'Montserrat', size: 10, weight: '600' }
+                            font: { family: fontFamily, size: 11, weight: '600' }
                         }
                     }
                 }

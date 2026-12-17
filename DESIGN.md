@@ -15,9 +15,9 @@ colors:
 typography:
   display:
     fontFamily: "Montserrat, -apple-system, BlinkMacSystemFont, sans-serif"
-    fontSize: "clamp(2.9rem, 5.1vw, 4.9rem)"
-    fontWeight: 560
-    lineHeight: 0.98
+    fontSize: "clamp(2.5rem, 4.1vw, 3.75rem)"
+    fontWeight: 600
+    lineHeight: 1.08
     letterSpacing: "-0.04em"
   body:
     fontFamily: "Montserrat, -apple-system, BlinkMacSystemFont, sans-serif"
@@ -104,15 +104,15 @@ El azul marino sostiene la identidad y las superficies inversas; el azul SIRA ex
 Montserrat es un compromiso de marca. La personalidad proviene de contraste de escala, pesos moderados y tracking controlado, no de mezclar familias.
 
 ### Hierarchy
-- **Display** (560, `clamp(2.9rem, 5.1vw, 4.9rem)`, 0.98): tesis de la portada, máximo tres líneas cuando el ancho lo permite.
-- **Headline** (560-650, 2.4-4.4rem en marketing): secciones públicas de una sola idea.
+- **Display** (600, `clamp(2.5rem, 4.1vw, 3.75rem)`, 1.08): primer nivel de lectura del home en escritorio, por encima del directorio. En teléfono conserva peso 560 y `clamp(1.5rem, 6.4vw, 1.875rem)` para mantener visibles los accesos.
+- **Headline** (560-680, 1.75-2.5rem): secciones públicas; el directorio usa 1.25-1.5rem y peso 600 en escritorio, con menor énfasis que el título principal. Las opciones usan 1rem y peso 650; sus descripciones, 0.8125rem. En móvil conserva la escala anterior del directorio.
 - **Title** (600-720, 1-1.5rem): rutas, programas y paneles.
 - **Body** (400-550, 1rem, 1.55-1.7): explicación; medida objetivo de 65-75 caracteres.
 - **Label** (650-780, 0.64-0.78rem): metadatos, estados y encabezados de tabla; mayúsculas solo cuando expresan navegación o clasificación.
 
 ## Layout
 
-El contenedor máximo es `1360px`, con gutters fluidos de `20-56px` y `16px` en teléfono. La portada alterna superficies de pantalla completa y mantiene bordes laterales comunes. El hero usa una relación de cinco columnas de texto por siete de producto; en móvil apila texto antes de la interfaz.
+El contenedor máximo es `1360px`, con gutters fluidos de `20-56px` y `16px` en teléfono. El home equilibra propósito y consulta en dos columnas iguales: el título lidera la lectura y el directorio conserva los cuatro accesos en el primer viewport. En escritorio el directorio se limita a `620px`, se alinea a la derecha y usa filas de al menos `72px`. El directorio toma la paleta de la referencia: fondo azul muy tenue (48% de `--sira-blue-soft` sobre `--bg-surface`), lista blanca (`--bg-surface`), texto azul marino (`--heading-color`) y flechas naranjas (`--sira-orange-text`). En oscuro combina `--bg-elevated` con `--bg-surface`. Los separadores usan `--border`, las descripciones `--text-secondary` y el hover `--accent-text`, con adaptación automática al tema. En móvil apila texto antes de las cuatro opciones, con filas de al menos `56px`; las descripciones de cada ruta se reservan para tablet y escritorio. La sección de resultados usa altura natural y contiene el enlace a metodología.
 
 Las vistas operativas conservan altura natural. Directorios y tarjetas pasan de cinco o tres columnas a una; las tablas de indicadores se transforman en tarjetas de datos a `768px` sin cambiar el orden semántico. La navegación móvil es horizontal, lleva el elemento activo a la vista y muestra una señal de continuidad en el borde.
 
@@ -143,10 +143,19 @@ Los controles usan radios de `10px`; las tarjetas operativas, `14-16px`; la comp
 - **Error / Disabled:** tokens semánticos; nunca solo color.
 
 ### Navigation
-- Encabezado azul marino de `72px`, navegación de `52px`, indicador naranja para el destino activo y enlaces reales que funcionan sin JavaScript. En móvil el contenido se desplaza horizontalmente sin solaparse.
+- Encabezado azul marino de `72px`, navegación de `44px` sin relleno vertical adicional, indicador naranja para el destino activo y enlaces reales que funcionan sin JavaScript. En móvil el contenido se desplaza horizontalmente sin solaparse.
 
 ### Indicator Rows
 - En escritorio permanecen como tabla. En móvil cada fila es una tarjeta con nombre, último resultado y avance Meta 2027; la ficha expandida conserva gráficos, campos y descargas dentro del mismo flujo.
+- El nombre hereda Montserrat, tamaño y peso de su celda. Toda la fila responde a un clic y el botón del nombre mantiene la interacción nativa de teclado.
+- La tabla usa altura natural con un máximo de `min(72svh, 760px)` y scroll vertical. No se impone una altura fija que deje espacio vacío al final; los encabezados se mantienen visibles. La fecha de reporte no se muestra en la fila.
+
+### Gráfica histórica
+- Es la única gráfica del detalle: barras naranjas para metas programadas y línea con el color del eje rector para resultados, incluida su adaptación al tema oscuro.
+- Montserrat heredada también en ejes, leyenda y tooltip; leyenda de `12px`/650, cuadrícula `--border`, puntos con `--chart-point-border` y respeto de movimiento reducido.
+- Superficie `--bg-surface`, radio `16px` y sombra ambiental tenue. El contenedor de campos no añade otra tarjeta alrededor de la gráfica.
+- Canvas fluido sin ancho mínimo forzado ni barras propias de desplazamiento. La alternativa tabular para lectores de pantalla se recorta mediante un contenedor `.sr-only`, no aplicando esa clase directamente al elemento `table`.
+- Cambiar el periodo del resumen actualiza únicamente los KPI y mantiene el canvas, la instancia y los datos de la histórica.
 
 ## Do's and Don'ts
 

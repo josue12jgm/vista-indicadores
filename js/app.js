@@ -1,7 +1,6 @@
 /** Punto de entrada del tablero y orquestación de sus vistas. */
 import { loadIndicatorsData, loadProgramsCatalog, mergeCatalogWithPrograms } from './api.js';
 import { DEFAULT_PROGRAM_TYPE, PROGRAM_TYPES, programCatalog } from './catalog.js';
-import { createAnnualChart } from './components/annualChart.js';
 import { createHistoricChart } from './components/historicChart.js';
 import { INDICATORS_API_BASE_URL } from './config.js';
 import { createIndicatorController } from './controllers/indicatorController.js';
@@ -24,9 +23,7 @@ import {
     selectProgramType as selectProgramTypeState,
 } from './state.js';
 import {
-    renderAnnualChart,
     renderAnnualKpis,
-    renderHistoricChart,
     renderIndicatorsView
 } from './views/indicators.js';
 import { renderLandingView } from './views/home.js';
@@ -51,7 +48,6 @@ let catalogCacheSavedAt = null;
 const indicatorRequests = new Map();
 
 const ui = {};
-const annualChart = createAnnualChart();
 const historicChart = createHistoricChart();
 const getSelectedProgram = () => findProgram(
     programsData,
@@ -78,7 +74,6 @@ const clickActionHandlers = {
     'select-program': ({ id }) => selectProgram(id),
     'toggle-ficha': ({ id }) => toggleFicha(id),
     'retry-indicators': () => retrySelectedProgramIndicators(),
-    'chart-mode': ({ id, mode }) => setFichaChartMode(id, mode),
     'download-ficha': ({ id }) => indicatorController.downloadFicha(id),
     'download-generated-ficha': ({ id }) => indicatorController.downloadGeneratedFicha(id),
     'close-ficha-error-alert': ({ id }) => indicatorController.closeFichaErrorAlert(id),
@@ -465,10 +460,7 @@ function revealRestoredContent() {
         }
 
         if (state.activeSection === 'indicadores' && state.expandedIndicatorId) {
-            document.getElementById(`ficha-${state.expandedIndicatorId}`)?.scrollIntoView({
-                behavior: 'auto',
-                block: 'start'
-            });
+            revealIndicatorDetail(state.expandedIndicatorId);
             return;
         }
 
@@ -653,7 +645,6 @@ function selectProgramForSection(id, section) {
 }
 
 function renderMainContent(animate = true) {
-    annualChart.destroy();
     historicChart.destroy();
 
     if (state.activeSection === 'portada') {
@@ -743,10 +734,6 @@ function renderIndicadores(program, animate = true) {
         themeStyle: themeStyle(theme),
         loadStatus: programIndicatorLoadStatus(program),
         expandedIndicatorId: state.expandedIndicatorId,
-        chartModes: Object.fromEntries(indicators.map(indicator => [
-            indicator.id,
-            state.fichaChartModes[indicatorStateKey(program, indicator.id)]
-        ])),
         annualYears: Object.fromEntries(indicators.map(indicator => [
             indicator.id,
             state.fichaAnnualYears[indicatorStateKey(program, indicator.id)]
@@ -758,10 +745,7 @@ function renderIndicadores(program, animate = true) {
     const chartIndicator = indicators.find(indicator => indicator.id === state.expandedIndicatorId);
     if (!chartIndicator) return;
 
-    const stateKey = indicatorStateKey(program, chartIndicator.id);
-    const chartMode = state.fichaChartModes[stateKey] || 'historic';
-    if (chartMode === 'historic') historicChart.mount(chartIndicator);
-    else annualChart.mount(chartIndicator, state.fichaAnnualYears[stateKey]);
+    historicChart.mount(chartIndicator);
 }
 
 function renderDescargas(animate = true) {
@@ -786,37 +770,45 @@ function renderDescargas(animate = true) {
 
 function toggleFicha(id) {
     const isClosing = state.expandedIndicatorId === id;
+    const scrollTop = ui.mainContent.querySelector('.table-wrap')?.scrollTop || 0;
     state.expandedIndicatorId = isClosing ? null : id;
     renderMainContent(false);
+    const viewport = ui.mainContent.querySelector('.table-wrap');
+    if (viewport) viewport.scrollTop = scrollTop;
     syncBrowserHistory(true);
 
     if (state.expandedIndicatorId) {
         window.requestAnimationFrame(() => {
-            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            document.getElementById(`ficha-${id}`)?.scrollIntoView({
-                behavior: reducedMotion ? 'auto' : 'smooth',
-                block: 'start'
-            });
+            revealIndicatorDetail(id, reducedMotionBehavior());
             document.getElementById(`ficha-${id}`)?.querySelector('.btn-close-ficha')?.focus({ preventScroll: true });
         });
     } else {
         window.requestAnimationFrame(() => {
-            document.getElementById(`row-${id}`)?.querySelector('.indicator-row-toggle')?.focus({ preventScroll: true });
+            const button = document.getElementById(`row-${id}`)?.querySelector('.indicator-row-toggle');
+            button?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+            button?.focus({ preventScroll: true });
         });
     }
 }
 
-function indicatorStateKey(program, indicatorId) {
-    return `${program?.key || program?.numero || 'program'}:${indicatorId}`;
+function revealIndicatorDetail(id, behavior = 'auto') {
+    const ficha = document.getElementById(`ficha-${id}`);
+    const viewport = ficha?.closest('.table-wrap');
+    if (!viewport) return;
+
+    const heading = viewport.querySelector('.indicator-table > thead');
+    const headerHeight = heading && window.getComputedStyle(heading).position !== 'absolute'
+        ? heading.getBoundingClientRect().height
+        : 0;
+    viewport.scrollTo({
+        top: viewport.scrollTop + ficha.getBoundingClientRect().top - viewport.getBoundingClientRect().top - headerHeight - 8,
+        behavior
+    });
+    viewport.scrollIntoView({ behavior, block: 'nearest' });
 }
 
-function setFichaChartMode(id, mode) {
-    if (!['annual', 'historic'].includes(mode)) return;
-    const key = indicatorStateKey(getSelectedProgram(), id);
-    if ((state.fichaChartModes[key] || 'historic') === mode) return;
-
-    state.fichaChartModes[key] = mode;
-    if (!updateFichaChart(id)) renderAll(false);
+function indicatorStateKey(program, indicatorId) {
+    return `${program?.key || program?.numero || 'program'}:${indicatorId}`;
 }
 
 function setFichaAnnualYear(id, year) {
@@ -825,35 +817,21 @@ function setFichaAnnualYear(id, year) {
     if (!Number.isFinite(selectedYear) || state.fichaAnnualYears[key] === selectedYear) return;
 
     state.fichaAnnualYears[key] = selectedYear;
-    if (!updateFichaChart(id)) renderAll(false);
+    if (!updateFichaKpis(id)) renderAll(false);
 }
 
-function updateFichaChart(id) {
+function updateFichaKpis(id) {
     const program = getSelectedProgram();
     const indicator = program?.indicadores?.find(item => item.id === id);
     const ficha = document.getElementById(`ficha-${id}`);
-    const chartBody = ficha?.querySelector('.chart-body');
     const kpis = ficha?.querySelector('.ficha-kpis');
-    if (!indicator || !ficha || !chartBody || !kpis) return false;
+    if (!indicator || !kpis) return false;
 
     const key = indicatorStateKey(program, id);
-    const mode = state.fichaChartModes[key] || 'historic';
     const selectedYear = state.fichaAnnualYears[key];
-    annualChart.destroy();
-    historicChart.destroy();
-    chartBody.innerHTML = mode === 'historic'
-        ? renderHistoricChart(indicator)
-        : renderAnnualChart(indicator, selectedYear);
+    const restoreFocus = kpis.contains(document.activeElement);
     kpis.innerHTML = renderAnnualKpis(indicator, selectedYear);
-
-    ficha.querySelectorAll('[data-action="chart-mode"]').forEach(button => {
-        const isActive = button.dataset.mode === mode;
-        button.classList.toggle('active', isActive);
-        button.setAttribute('aria-pressed', String(isActive));
-    });
-
-    if (mode === 'historic') historicChart.mount(indicator);
-    else annualChart.mount(indicator, selectedYear);
+    if (restoreFocus) kpis.querySelector('[data-action="annual-year"]')?.focus({ preventScroll: true });
 
     return true;
 }

@@ -291,17 +291,6 @@
     text-wrap: pretty
 }
 
-.home-program-access {
-    min-width: 0
-}
-
-.home-program-access>h3 {
-    margin-bottom: 10px;
-    color: var(--heading-color);
-    font-size: .82rem;
-    font-weight: 750
-}
-
 .home-program-links {
     display: grid;
     gap: 9px
@@ -1815,7 +1804,16 @@
 }
 
 .table-wrap {
-    overflow-x: visible
+    max-height: min(72svh, 760px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scroll-padding-block: 48px 12px
+}
+
+.table-wrap:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: -3px
 }
 
 table {
@@ -2166,18 +2164,15 @@ tbody td {
 
 .ficha-body {
     display: grid;
-    grid-template-columns: minmax(260px, .78fr) minmax(420px, 1.22fr);
-    gap: 16px;
+    grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+    gap: 24px;
     min-width: 0;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
-    border-radius: var(--r-md);
-    padding: 14px 16px;
-    box-shadow: var(--shadow-xs)
+    align-items: start
 }
 
 .ficha-fields {
     display: grid;
+    min-width: 0;
     grid-template-columns: 1fr 1fr;
     gap: 12px 14px;
     align-content: start
@@ -2203,7 +2198,8 @@ tbody td {
 
 .f-value {
     font-size: .74rem;
-    line-height: 1.45
+    line-height: 1.45;
+    overflow-wrap: anywhere
 }
 
 .f-value.mono {
@@ -2259,6 +2255,7 @@ tbody td {
     color: inherit;
     background: transparent;
     border: 0;
+    font: inherit;
     text-align: left;
     cursor: pointer;
 }
@@ -2279,13 +2276,6 @@ tbody td {
     color: var(--text-muted);
 }
 
-.report-date {
-    display: block;
-    margin-top: 3px;
-    color: var(--text-muted);
-    font-size: .68rem;
-}
-
 .ficha-download-alert-close {
     flex: 0 0 auto
 }
@@ -2298,42 +2288,13 @@ tbody td {
 
 .ficha-chart-box {
     background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-    padding: 14px 16px;
-    box-shadow: none;
+    border-radius: 16px;
+    padding: clamp(16px, 2vw, 24px);
+    box-shadow: 0 16px 40px rgba(18, 61, 85, .08);
     display: flex;
     flex-direction: column;
     gap: 13px;
-    min-width: 0;
-    overflow: hidden
-}
-
-.chart-toolbar {
-    display: inline-flex;
-    align-self: flex-start;
-    padding: 3px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-full);
-    background: var(--bg-subtle)
-}
-
-.chart-toolbar button {
-    border: 0;
-    background: transparent;
-    color: var(--text-secondary);
-    border-radius: var(--r-full);
-    padding: 5px 12px;
-    font-family: Montserrat, sans-serif;
-    font-size: .66rem;
-    font-weight: 700;
-    cursor: pointer
-}
-
-.chart-toolbar button.active {
-    background: var(--theme-action-color);
-    color: white;
-    box-shadow: var(--shadow-xs)
+    min-width: 0
 }
 
 .chart-body {
@@ -2344,15 +2305,16 @@ tbody td {
 }
 
 .chart-heading {
-    font-size: .68rem;
-    font-weight: 700;
-    color: var(--accent-text);
-    text-transform: uppercase;
-    letter-spacing: .05em
+    font-size: .875rem;
+    font-weight: 650;
+    color: var(--heading-color);
+    line-height: 1.5;
+    overflow-wrap: anywhere
 }
 
 .chart-head-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
@@ -2365,13 +2327,13 @@ tbody td {
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     color: var(--theme-color);
     background: var(--control-bg);
     border: 1px solid var(--theme-border);
-    border-radius: 50%;
+    border-radius: 10px;
     cursor: pointer;
     transition: var(--transition)
 }
@@ -2387,68 +2349,21 @@ tbody td {
     font-variation-settings: "FILL" 0, "wght" 600, "GRAD" 0, "opsz" 24
 }
 
-.year-select {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-muted);
-    font-size: .62rem;
-    font-weight: 800;
-    text-transform: uppercase
-}
-
-.year-select select {
-    height: 28px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-full);
-    background: var(--control-bg);
-    padding: 0 10px;
-    font: inherit;
-    font-size: .7rem;
-    font-weight: 800
-}
-
-.annual-chart {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-    overflow-x: auto;
-    padding-bottom: 2px
-}
-
-.year-card {
-    min-width: 420px;
-    background: var(--bg-subtle);
-    border: 1px solid var(--border-light);
-    border-radius: var(--r-md);
-    padding: 14px 15px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px
-}
-
-.annual-chart-canvas {
-    position: relative;
-    width: 100%;
-    height: 220px;
-    padding: 8px 6px 2px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
-    border-radius: var(--r-md)
-}
-
 .history-chart {
     min-width: 0;
-    overflow-x: auto;
-    padding-bottom: 2px
+    overflow: visible
 }
 
 .history-chart-canvas {
     position: relative;
     width: 100%;
-    min-width: 420px;
-    height: 290px
+    min-width: 0;
+    height: clamp(270px, 26vw, 340px)
+}
+
+.history-chart-canvas canvas {
+    display: block;
+    max-width: 100%
 }
 
 .app-footer {
@@ -2596,8 +2511,6 @@ tbody td {
 .ind-row:focus-visible,
 .btn-close-ficha:focus-visible,
 .btn-download-csv:focus-visible,
-.chart-toolbar button:focus-visible,
-.year-select select:focus-visible,
 .footer-contact a:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--focus-ring) 72%, transparent);
     outline-offset: 3px
@@ -2857,16 +2770,6 @@ tbody td {
         align-self: flex-end
     }
 
-    .chart-head-row {
-        align-items: flex-start;
-        flex-direction: column
-    }
-
-    .year-card,
-    .history-chart-canvas {
-        min-width: 360px
-    }
-
     .footer-content {
         grid-template-columns: minmax(0, 1fr);
         gap: 22px;
@@ -3005,10 +2908,6 @@ tbody td {
         padding-left: 0;
         border-top: 1px solid rgba(214, 230, 238, .28);
         border-left: 0
-    }
-
-    .annual-chart-canvas {
-        height: 240px
     }
 
     .history-chart-canvas {
